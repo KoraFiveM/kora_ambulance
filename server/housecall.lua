@@ -1,6 +1,6 @@
 -- HouseCall (server realm) -- two distinct EMS dispatch paths sharing one
 -- file:
---   1. /911e -- an immediate, one-shot QBCore:alert broadcast to
+--   1. /911e -- an immediate, one-shot Core:alert broadcast to
 --      every on-duty EMS.
 --   2. The house-call QUEUE -- a non-emergency request sits in a shared,
 --      EMS-browsable queue until a paramedic explicitly accepts it. Queue
@@ -11,7 +11,7 @@
 HouseCall = HouseCall or {}
 
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local lastAlertAt = {}     -- src -> os.time()
 local lastRequestAt = {}   -- citizenid -> os.time()
@@ -167,7 +167,7 @@ end
 -- ped's position is already readable from the server under OneSync. Without
 -- this, every alert reached EMS with no location, which defeats the point
 -- of a "come find me" emergency call.
-QBCore:addCommand('911e', 'Report a medical emergency to EMS', {
+Core:addCommand('911e', 'Report a medical emergency to EMS', {
     { name = 'message', help = 'What\'s happening (optional)' },
 }, false, function(source, args)
     fire911e(source, GetEntityCoords(GetPlayerPed(source)), #args > 0 and table.concat(args, ' ') or nil)
@@ -177,7 +177,7 @@ end)
 ---@param note string|nil
 local function submitHousecall(src, note)
     local now = os.time()
-    local citizenid = QBCore:getPlayerData(src, { 'citizenid' })
+    local citizenid = Core:getPlayerData(src, { 'citizenid' })
     if type(citizenid) ~= 'string' or citizenid == '' then return end
 
     pruneQueue()
@@ -219,14 +219,14 @@ local function submitHousecall(src, note)
     TriggerClientEvent('QBCore:Notify', src, 'Your request has been queued for EMS.', 'success')
 end
 
-QBCore:addCommand('housecall', 'Request a non-emergency EMS visit', {
+Core:addCommand('housecall', 'Request a non-emergency EMS visit', {
     { name = 'note', help = 'What you need (optional)' },
 }, false, function(source, args)
     submitHousecall(source, #args > 0 and table.concat(args, ' ') or nil)
 end)
 
-QBCore:addCommand('housecalls', 'List open house-call requests (EMS)', {}, false, function(source)
-    local job = QBCore:getJob(source)
+Core:addCommand('housecalls', 'List open house-call requests (EMS)', {}, false, function(source)
+    local job = Core:getJob(source)
     if not job or job.name ~= Config.job.name then
         TriggerClientEvent('QBCore:Notify', source, 'EMS only.', 'error')
         return
@@ -268,10 +268,10 @@ local function claimHousecall(src, requestId)
     return true
 end
 
-QBCore:addCommand('accepthousecall', 'Accept a house-call request', {
+Core:addCommand('accepthousecall', 'Accept a house-call request', {
     { name = 'id', help = 'Request id (see /housecalls)' },
 }, true, function(source, args)
-    local job = QBCore:getJob(source)
+    local job = Core:getJob(source)
     if not job or job.name ~= Config.job.name or not job.onduty then
         TriggerClientEvent('QBCore:Notify', source, 'You must be on-duty EMS.', 'error')
         return

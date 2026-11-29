@@ -7,7 +7,7 @@
 Duty = Duty or {}
 
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local currentVehicle = {}  -- src -> { plate, networkId }
 local lastVehicleAction = {}
@@ -67,7 +67,7 @@ end
 ---@param src integer
 ---@return boolean
 local function isOnDutyEMS(src)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
 end
 
@@ -105,7 +105,7 @@ end
 ---@param onDuty boolean
 ---@return boolean, string|nil
 function Duty.setDuty(src, onDuty)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     if not job or job.name ~= Config.job.name then return false, Kora.lang('error.not_ems') end
     if not isNearDutyPoint(src) then return false, Kora.lang('error.duty_point') end
     onDuty = onDuty == true
@@ -115,7 +115,7 @@ function Duty.setDuty(src, onDuty)
     if lastDutyChange[src] and current - lastDutyChange[src] < 1000 then
         return false, Kora.lang('error.duty_wait')
     end
-    local changed, err = QBCore:setJobDuty(src, onDuty)
+    local changed, err = Core:setJobDuty(src, onDuty)
     if changed then lastDutyChange[src] = current end
     return changed, err
 end
@@ -231,7 +231,7 @@ function Duty.vehicleRecord(networkId)
 end
 
 Kora.commands.add('ems-duty', 'Toggle EMS duty at a hospital', {}, false, function(source)
-    local job = QBCore:getJob(source)
+    local job = Core:getJob(source)
     local newDuty = job ~= nil and not job.onduty
     local changed, err = Duty.setDuty(source, newDuty)
     Kora.bridge.sendNotify(source, {

@@ -13,7 +13,7 @@
 Ambulance = Ambulance or {}
 Ambulance.dispatch = {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 -- src -> os.time() of that player's last automatic call. Death and laststand
 -- both fire on the way down, and a revive-then-die cycle can repeat quickly;
@@ -37,7 +37,7 @@ local function patientName(src)
     -- The path form reads just the sub-table. Fetching the whole PlayerData
     -- would deep-clone the entire blob (inventory included) to read two strings,
     -- on a code path that runs every time anybody goes down.
-    local charinfo = QBCore:getPlayerData(src, { 'charinfo' })
+    local charinfo = Core:getPlayerData(src, { 'charinfo' })
     if charinfo and charinfo.firstname then
         return ('%s %s'):format(charinfo.firstname, charinfo.lastname or ''):gsub('%s+$', '')
     end

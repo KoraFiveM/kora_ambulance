@@ -5,7 +5,7 @@
 
 Stretcher = Stretcher or {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local draggerOf = {} -- patientSrc -> medicSrc (emergency carry)
 local targetOf = {} -- medicSrc -> patientSrc (emergency carry)
@@ -27,7 +27,7 @@ end
 ---@param src integer
 ---@return boolean
 local function isOnDutyEMS(src)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
 end
 
@@ -36,7 +36,7 @@ end
 ---@param range number
 ---@return boolean
 local function isNearEntity(src, entity, range)
-    if not QBCore:getPlayerData(src) or not entity or entity == 0 or not DoesEntityExist(entity) then return false end
+    if not Core:getPlayerData(src) or not entity or entity == 0 or not DoesEntityExist(entity) then return false end
     if GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then return false end
 
     local ped = GetPlayerPed(src)
@@ -341,7 +341,7 @@ function Stretcher.loadPatient(src, stretcherNetworkId, targetSrc)
     if record.mode == 'vehicle' then return false, Kora.lang('error.unstow_before_load') end
     if record.operator and record.operator ~= src then return false, Kora.lang('error.stretcher_other_medic') end
     if record.patient then return false, Kora.lang('error.stretcher_occupied') end
-    if not QBCore:getPlayerData(targetSrc) then return false, Kora.lang('error.patient_unavailable') end
+    if not Core:getPlayerData(targetSrc) then return false, Kora.lang('error.patient_unavailable') end
     if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then return false, Kora.lang('error.patient_unavailable') end
 
     local targetPed = GetPlayerPed(targetSrc)
@@ -475,7 +475,7 @@ end)
 Kora.events.register('kora_ambulance:server:stretcherPickup', function(src, targetSrc)
     targetSrc = tonumber(targetSrc)
     if not targetSrc or targetSrc % 1 ~= 0 or targetSrc == src then return end
-    if not isOnDutyEMS(src) or not QBCore:getPlayerData(targetSrc) then return end
+    if not isOnDutyEMS(src) or not Core:getPlayerData(targetSrc) then return end
     if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then return end
 
     local ped, targetPed = GetPlayerPed(src), GetPlayerPed(targetSrc)
@@ -509,7 +509,7 @@ Kora.events.register('kora_ambulance:server:stretcherHeartbeat', function(src)
     local now = GetGameTimer()
     local ped, targetPed = GetPlayerPed(src), GetPlayerPed(targetSrc)
     local invalid = not isOnDutyEMS(src)
-        or not QBCore:getPlayerData(targetSrc)
+        or not Core:getPlayerData(targetSrc)
         or GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc)
         or not ped or ped == 0 or not targetPed or targetPed == 0
         or #(GetEntityCoords(ped) - GetEntityCoords(targetPed)) > Config.death.reviveRange * 2.0
@@ -549,7 +549,7 @@ function Stretcher.sweep(now)
         local medicPed = GetPlayerPed(medicSrc)
         local patientPed = GetPlayerPed(patientSrc)
         local invalid = not isOnDutyEMS(medicSrc)
-            or not QBCore:getPlayerData(patientSrc)
+            or not Core:getPlayerData(patientSrc)
             or GetPlayerRoutingBucket(medicSrc) ~= GetPlayerRoutingBucket(patientSrc)
             or not medicPed or medicPed == 0 or not patientPed or patientPed == 0
             or Death.getState(patientSrc) == 'alive'
@@ -574,7 +574,7 @@ function Stretcher.sweep(now)
             end
 
             local patientPed = record.patient and GetPlayerPed(record.patient)
-            local patientInvalid = record.patient and (not QBCore:getPlayerData(record.patient)
+            local patientInvalid = record.patient and (not Core:getPlayerData(record.patient)
                 or Death.getState(record.patient) == 'alive'
                 or not patientPed or patientPed == 0
                 or GetPlayerRoutingBucket(record.patient) ~= GetEntityRoutingBucket(record.entity)

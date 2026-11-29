@@ -8,7 +8,7 @@
 Items = Items or {}
 
 -- kora_core has no Kora proxy; every call crosses the exports boundary.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local lastPainkillerAt = {} -- src -> os.time()
 
@@ -60,7 +60,7 @@ end
 ---@param override? {duration: integer, anim: table} Replaces the item's `effect` duration/anim.
 ---@return boolean completed
 local function runFeedback(src, itemName, override)
-    local def = QBCore:getShared('items', itemName)
+    local def = Core:getShared('items', itemName)
     local effect = def and def.effect or {}
     override = override or {}
 
@@ -77,7 +77,7 @@ local function runFeedback(src, itemName, override)
     return completed == true
 end
 
-QBCore:createUseable('bandage', function(src, item)
+Core:createUseable('bandage', function(src, item)
     if not Death.isAlive(src) then
         Kora.bridge.sendNotify(src, { title = Kora.lang('title.first_aid'), message = Kora.lang('error.bandage_failed'), type = 'error' })
         return
@@ -89,16 +89,16 @@ QBCore:createUseable('bandage', function(src, item)
     end
 
     if runFeedback(src, 'bandage') then
-        local removed = QBCore:removeItem(src, 'bandage', 1, item and item.slot, 'first-aid')
+        local removed = Core:removeItem(src, 'bandage', 1, item and item.slot, 'first-aid')
         if removed and not treatWound(src, 2) then
-            QBCore:addItem(src, 'bandage', 1, item and item.slot, item and item.info or {}, 'first-aid-rollback')
+            Core:addItem(src, 'bandage', 1, item and item.slot, item and item.info or {}, 'first-aid-rollback')
         end
     end
 end)
 
 ---@param itemName string
 local function registerIfak(itemName)
-    QBCore:createUseable(itemName, function(src, item)
+    Core:createUseable(itemName, function(src, item)
         if not Death.isAlive(src) then
             Kora.bridge.sendNotify(src, { title = Kora.lang('title.first_aid'), message = Kora.lang('error.ifak_failed'), type = 'error' })
             return
@@ -110,9 +110,9 @@ local function registerIfak(itemName)
         end
 
         if runFeedback(src, itemName) then
-            local removed = QBCore:removeItem(src, itemName, 1, item and item.slot, 'first-aid')
+            local removed = Core:removeItem(src, itemName, 1, item and item.slot, 'first-aid')
             if removed and not treatWound(src, Wounds.MAX_TIER) then
-                QBCore:addItem(src, itemName, 1, item and item.slot, item and item.info or {}, 'first-aid-rollback')
+                Core:addItem(src, itemName, 1, item and item.slot, item and item.info or {}, 'first-aid-rollback')
             end
         end
     end)
@@ -124,7 +124,7 @@ registerIfak('ifaks')
 -- First aid kit: consumed on a completed use, clears every wound/bleed and
 -- tells the owning client to restore full health (SetEntityHealth is client-only).
 if Config.firstaid and Config.firstaid.enabled then
-    QBCore:createUseable('firstaid', function(src, item)
+    Core:createUseable('firstaid', function(src, item)
         if not Death.isAlive(src) then
             Kora.bridge.sendNotify(src, { title = Kora.lang('title.first_aid'), message = Kora.lang('error.first_aid_failed'), type = 'error' })
             return
@@ -132,7 +132,7 @@ if Config.firstaid and Config.firstaid.enabled then
 
         if not runFeedback(src, 'firstaid', { duration = Config.firstaid.duration }) then return end
 
-        local removed = QBCore:removeItem(src, 'firstaid', 1, item and item.slot, 'first-aid')
+        local removed = Core:removeItem(src, 'firstaid', 1, item and item.slot, 'first-aid')
         if not removed then return end
         Death.clearAllWounds(src)
         TriggerClientEvent('kora_ambulance:client:firstAidHeal', src)
@@ -151,19 +151,19 @@ if Config.firstaid and Config.firstaid.enabled then
         if not patientSrc or patientSrc == src or patientSrc < 1 or patientSrc % 1 ~= 0 then return end
 
         local function nearby()
-            if not QBCore:getPlayerData(src) or not QBCore:getPlayerData(patientSrc) then return false end
+            if not Core:getPlayerData(src) or not Core:getPlayerData(patientSrc) then return false end
             return Kora.world.resolveNearbyPlayer(src, patientSrc, { maxDistance = cfg.targetRange or 3.0 }) ~= nil
         end
         local function fail(message)
             Kora.bridge.sendNotify(src, { title = Kora.lang('title.first_aid'), message = message, type = 'error' })
         end
 
-        local job = QBCore:getJob(src)
+        local job = Core:getJob(src)
         if not job or job.name ~= Config.job.name or job.onduty ~= true then return fail('Only on-duty EMS can use a first aid kit on others.') end
         if not Death.isAlive(src) then return fail('Can\'t use a first aid kit right now.') end
         if not Death.isAlive(patientSrc) then return fail('The patient needs a revive, not a first aid kit.') end
         if not nearby() then return fail('The patient is too far away.') end
-        if not QBCore:hasItem(src, 'firstaid') then return fail('You have no first aid kit.') end
+        if not Core:hasItem(src, 'firstaid') then return fail('You have no first aid kit.') end
 
         busyMedics[src] = true
         local completed = runFeedback(src, 'firstaid', { duration = cfg.duration })
@@ -173,7 +173,7 @@ if Config.firstaid and Config.firstaid.enabled then
         if not Death.isAlive(src) or not Death.isAlive(patientSrc) or not nearby() then
             return fail('The patient is no longer treatable.')
         end
-        local removed = QBCore:removeItem(src, 'firstaid', 1, nil, 'first-aid-target')
+        local removed = Core:removeItem(src, 'firstaid', 1, nil, 'first-aid-target')
         if not removed then return end
         Death.clearAllWounds(patientSrc)
         TriggerClientEvent('kora_ambulance:client:firstAidHeal', patientSrc)
@@ -186,7 +186,7 @@ if Config.firstaid and Config.firstaid.enabled then
     end)
 end
 
-QBCore:createUseable('painkillers', function(src, item)
+Core:createUseable('painkillers', function(src, item)
     local now = os.time()
     if not Items.painkillerEligible(now, lastPainkillerAt[src]) then
         Kora.bridge.sendNotify(src, { title = Kora.lang('title.painkillers'), message = Kora.lang('error.painkiller_wait'), type = 'warning' })
@@ -199,7 +199,7 @@ QBCore:createUseable('painkillers', function(src, item)
         anim = { dict = cfg.animDict, clip = cfg.animClip, flag = 1 },
     }) then return end -- cancelled: nothing consumed, no cooldown
 
-    local removed = QBCore:removeItem(src, 'painkillers', 1, item and item.slot, 'painkillers')
+    local removed = Core:removeItem(src, 'painkillers', 1, item and item.slot, 'painkillers')
     if not removed then return end
     lastPainkillerAt[src] = now
     Items.applyPainkillerBenefit(src)
