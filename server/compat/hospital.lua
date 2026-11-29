@@ -6,6 +6,17 @@ if not Config.compat.enabled then return end
 
 local QBCore = exports.kora_core
 
+-- Every legacy event in this file shares one per-player limit (Config.compat.rateLimitEvents).
+local registerNetEvent = RegisterNetEvent
+local function RegisterNetEvent(name, handler)
+    registerNetEvent(name, function(...)
+        if Config.compat.rateLimitEvents ~= false and not Kora.guard.rate(source, 'ambulance:compat', 30, 10000) then
+            return
+        end
+        return handler(...)
+    end)
+end
+
 local function isOnDutyEMS(src)
     local job = QBCore:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
