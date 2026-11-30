@@ -7,13 +7,13 @@
 Revive = Revive or {}
 
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local lastAttemptAt = {} -- targetSrc -> os.time() of the last revive attempt made ON this target
 local actionsBySrc, actionOwnerByTarget = {}, {}
 
 local function nearby(a, b)
-    if not QBCore:getPlayerData(b) then return false end
+    if not Core:getPlayerData(b) then return false end
     return Kora.world.resolveNearbyPlayer(a, b, { maxDistance = Config.death.reviveRange }) ~= nil
 end
 
@@ -43,7 +43,7 @@ end
 ---@param src integer
 ---@return boolean
 local function isOnDutyEMS(src)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
 end
 
@@ -59,7 +59,7 @@ end
 ---@return string|nil reason
 function Revive.complete(src, targetSrc, success)
     if not isOnDutyEMS(src) then return false, Kora.lang('error.on_duty_paramedic') end
-    if not QBCore:hasItem(src, 'defibrillator') then return false, Kora.lang('error.no_defibrillator') end
+    if not Core:hasItem(src, 'defibrillator') then return false, Kora.lang('error.no_defibrillator') end
     if not nearby(src, targetSrc) then return false, Kora.lang('error.patient_too_far') end
 
     local targetState = Death.getState(targetSrc)
@@ -73,7 +73,7 @@ function Revive.complete(src, targetSrc, success)
         return false, Kora.lang('error.cpr_minigame')
     end
 
-    local removed, removeErr = QBCore:removeItem(src, 'defibrillator', 1, nil, 'field-revive')
+    local removed, removeErr = Core:removeItem(src, 'defibrillator', 1, nil, 'field-revive')
     if not removed then return false, removeErr or Kora.lang('error.no_defibrillator') end
     Death.reviveInField(targetSrc, Config.death.minimumRevive)
 
@@ -105,7 +105,7 @@ Kora.callback.register('kora_ambulance:server:beginRevive', function(src, target
     if actionsBySrc[src] then return nil, Kora.lang('error.revive_progress') end
     if actionOwnerByTarget[targetSrc] then return nil, Kora.lang('error.another_reviver') end
     if not isOnDutyEMS(src) then return nil, Kora.lang('error.on_duty_paramedic') end
-    if not QBCore:hasItem(src, 'defibrillator') then return nil, Kora.lang('error.no_defibrillator') end
+    if not Core:hasItem(src, 'defibrillator') then return nil, Kora.lang('error.no_defibrillator') end
     if not nearby(src, targetSrc) then return nil, Kora.lang('error.patient_too_far') end
     local eligible, reason = Revive.eligibility(Death.getState(targetSrc), lastAttemptAt[targetSrc], os.time())
     if not eligible then return nil, reason end
@@ -160,7 +160,7 @@ end)
 -- to start the normal CPR flow; beginRevive/completeRevive re-validate duty,
 -- item and patient, and only a successful revive consumes the item.
 if Config.defibrillator and Config.defibrillator.useable then
-    QBCore:createUseable('defibrillator', function(src)
+    Core:createUseable('defibrillator', function(src)
         if not isOnDutyEMS(src) then
             Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('error.only_on_duty_defib'), type = 'error' })
             return false

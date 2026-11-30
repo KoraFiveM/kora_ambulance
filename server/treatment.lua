@@ -5,17 +5,17 @@
 
 Treatment = Treatment or {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 local actionsByMedic = {}
 local medicByPatient = {}
 
 local function isOnDutyEMS(src)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
 end
 
 local function nearby(a, b)
-    if not QBCore:getPlayerData(a) or not QBCore:getPlayerData(b) then return false end
+    if not Core:getPlayerData(a) or not Core:getPlayerData(b) then return false end
     return Kora.world.resolveNearbyPlayer(a, b, { maxDistance = Config.treatment.range }) ~= nil
 end
 
@@ -69,17 +69,17 @@ local function selectSupply(medicSrc, patientSrc)
     -- Preserve the stronger kit when a bandage can do the job. If any severe
     -- wound is open, prefer the IFAK so treatment addresses the highest-risk
     -- finding instead of quietly picking a lesser wound first.
-    if worstTier and worstTier > 2 and QBCore:hasItem(medicSrc, 'ifak') then
+    if worstTier and worstTier > 2 and Core:hasItem(medicSrc, 'ifak') then
         local bodyPart, tier = Wounds.pickTreatableWound(ledger, Wounds.MAX_TIER)
         if bodyPart then return 'ifak', Wounds.MAX_TIER, bodyPart, tier end
     end
 
-    if QBCore:hasItem(medicSrc, 'bandage') then
+    if Core:hasItem(medicSrc, 'bandage') then
         local bodyPart, tier = Wounds.pickTreatableWound(ledger, 2)
         if bodyPart then return 'bandage', 2, bodyPart, tier end
     end
 
-    if QBCore:hasItem(medicSrc, 'ifak') then
+    if Core:hasItem(medicSrc, 'ifak') then
         local bodyPart, tier = Wounds.pickTreatableWound(ledger, Wounds.MAX_TIER)
         if bodyPart then return 'ifak', Wounds.MAX_TIER, bodyPart, tier end
     end
@@ -158,9 +158,9 @@ function Treatment.complete(medicSrc, patientSrc, token, completed)
     if not Wounds.canTreatWithTier(currentTier, action.maxTier) then
         return false, Kora.lang('error.stronger_treatment')
     end
-    if not QBCore:hasItem(medicSrc, action.item) then return false, Kora.lang('error.medical_supply_missing') end
+    if not Core:hasItem(medicSrc, action.item) then return false, Kora.lang('error.medical_supply_missing') end
 
-    local removed, removeErr = QBCore:removeItem(medicSrc, action.item, 1, nil, 'ems-patient-treatment')
+    local removed, removeErr = Core:removeItem(medicSrc, action.item, 1, nil, 'ems-patient-treatment')
     if not removed then return false, removeErr or Kora.lang('error.medical_supply_missing') end
 
     Death.clearWound(patientSrc, action.bodyPart)

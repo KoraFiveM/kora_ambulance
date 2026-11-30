@@ -1,6 +1,6 @@
 -- Pharmacy (client realm) -- use-feedback ONLY. The real gameplay effect of
 -- each item (closing a wound, the painkiller cooldown) lives entirely in
--- server/items.lua's QBCore:createUseable handlers; the cosmetic
+-- server/items.lua's Core:createUseable handlers; the cosmetic
 -- screen-fx/anim/hunger/thirst/stress playback is entirely generic
 -- (kora_core's Core.consumables reading the item's own `effect` table) -- this
 -- file's only job is running the Kora.progressbar the server asks for while a

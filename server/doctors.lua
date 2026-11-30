@@ -7,15 +7,15 @@
 Doctors = Doctors or {}
 
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 local lastSelfHealAt = {} -- src -> os.time() of the last AI self-heal on this player
 
 ---@return integer count On-duty EMS at grade >= Config.job.onDutyDoctorGrade.
 function Doctors.onDutyCount()
     local count = 0
-    for _, src in ipairs(QBCore:getPlayersByJob(Config.job.name, true)) do
-        local job = QBCore:getJob(src)
+    for _, src in ipairs(Core:getPlayersByJob(Config.job.name, true)) do
+        local job = Core:getJob(src)
         if job and job.grade and (job.grade.level or 1) >= Config.job.onDutyDoctorGrade then
             count = count + 1
         end
@@ -69,7 +69,7 @@ CreateThread(function()
     while true do
         Wait(10000)
         if Doctors.shouldSelfHeal(Doctors.onDutyCount()) then
-            for _, src in ipairs(QBCore:getPlayers()) do
+            for _, src in ipairs(Core:getPlayers()) do
                 if Death.isLaststand(src) then Doctors.trySelfHeal(src) end
             end
         end
