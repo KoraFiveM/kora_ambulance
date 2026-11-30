@@ -30,3 +30,13 @@ Start those resources first, then `ensure kora_ambulance`.
 
 See [the full documentation](docs/index.md) for setup, configuration, commands,
 integration hooks and compatibility details.
+
+## Install
+
+1. Install with the [Kora installer](https://github.com/KoraFiveM/kora-installer) or the [txAdmin recipe](https://github.com/KoraFiveM/txAdminRecipe), or copy this folder into your `resources` directory.
+2. Make sure its dependencies start first: `kora_lib`, `kora_core`, `kora_dispatch`, `kora_inventory`, `kora_target`.
+3. Add `ensure kora_ambulance` to your `server.cfg`.
+
+## Configuration
+
+Settings live in `shared/config.lua`. Debug output is off by default.
