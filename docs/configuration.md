@@ -172,6 +172,7 @@ A hospital can override these radii with its own `radius` table (see `Config.hos
 | `enabled` | boolean | `true` | Registers the legacy `hospital:*` events, callbacks, exports and the `/aheal` and `/status` commands. See [Compatibility](./compatibility.md). |
 | `acceptClientInjurySync` | boolean | `false` | Allows `hospital:server:SyncInjuries` to record wounds. |
 | `allowDestructiveItemEvents` | boolean | `false` | Allows `hospital:server:removeBandage` / `removeIfaks` / `removePainkillers` to remove items. |
+| `rateLimitEvents` | boolean | `true` | Limits the legacy `hospital:server:*` events to 30 per 10 seconds per player. `false` removes the limit. |
 | `reviveNotice` | boolean | `false` | Shows a notice when `hospital:client:Revive` / `RevivePlayer` fire (for example from an admin revive). |
 
 ## `Config.carry`
