@@ -1,6 +1,6 @@
 -- Hospital menu (shared) -- builds the list of interaction zones (check-in,
 -- pharmacy, stash, duty toggle, garage) for ONE hospital entry. Pure Lua with no
--- natives so test/smoke/hospital_menu.lua can build the menu for every
+-- natives so .workspace/test/smoke/hospital_menu.lua can build the menu for every
 -- configured hospital outside FiveM.
 --
 -- Every feature is optional: a hospital entry that omits (or malforms) a field

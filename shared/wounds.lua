@@ -3,7 +3,7 @@
 -- location while alive) and server/death.lua (bleed ticking, billing,
 -- SyncInjuries compat) call the exact same math. Every function here is a
 -- plain value in, value out transform -- no natives, no Core/Kora calls -- so
--- it's fully exercised by test/smoke/wounds.lua under plain lua5.4.
+-- it's fully exercised by .workspace/test/smoke/wounds.lua under plain lua5.4.
 
 Wounds = Wounds or {}
 

@@ -1,5 +1,5 @@
 -- Billing (server realm) -- EMS hospital bill calculation and charging.
--- calculateCost is pure (test/smoke/billing.lua exercises it directly);
+-- calculateCost is pure (.workspace/test/smoke/billing.lua exercises it directly);
 -- chargeForRespawn is the side-effecting wrapper Death.respawnAtHospital and
 -- the legacy SendBillEmail/BillPlayer-style compat calls actually use.
 

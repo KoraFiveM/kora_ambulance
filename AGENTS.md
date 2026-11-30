@@ -1,6 +1,6 @@
 # kora_ambulance agent guide
 
-kora_ambulance is the server-authoritative EMS job for Kora: it covers the death state machine, anatomical wounds, treatment and CPR, hospital check-in and billing, duty vehicles, stretchers, dispatch, and a guarded `hospital:*` compatibility layer. `config.lua` holds all settings. `shared/` has the pure helpers (wounds, items, downed health, hospital menu), `server/` holds the authority (`server/compat/` for the legacy adapter), `client/` handles presentation only, and `test/` contains plain-Lua smoke tests (`test/run.sh`).
+kora_ambulance is the server-authoritative EMS job for Kora: it covers the death state machine, anatomical wounds, treatment and CPR, hospital check-in and billing, duty vehicles, stretchers, dispatch, and a guarded `hospital:*` compatibility layer. `config.lua` holds all settings. `shared/` has the pure helpers (wounds, items, downed health, hospital menu), `server/` holds the authority (`server/compat/` for the legacy adapter), `client/` handles presentation only, and `.workspace/test/` contains plain-Lua smoke tests (`.workspace/test/run.sh`).
 
 ## Documentation
 
@@ -12,7 +12,7 @@ Docs rules: plain Markdown with `title`/`sidebar_position` front matter (no `id`
 
 ## Shared contribution standards
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Humans and agents follow
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before editing. Humans and agents follow
 the same Kora standards and self-contained local Lua checks. Preserve the domain
 constraints above and in module guides; record policy conflicts explicitly.
 

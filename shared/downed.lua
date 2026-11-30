@@ -1,5 +1,5 @@
 -- Downed (shared) -- pure helpers for the laststand / dead presentation. No
--- natives, so test/smoke/downed.lua runs them outside FiveM.
+-- natives, so .workspace/test/smoke/downed.lua runs them outside FiveM.
 --
 -- GTA treats a player ped at or below 100 health as fatally injured. Setting a
 -- downed ped to a lower value (the old fixed 50, or 20% of max health = 40 on

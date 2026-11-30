@@ -1,7 +1,7 @@
 -- Doctors (server realm) -- on-duty EMS headcount and the self-heal AI that
 -- kicks in when too few (or zero) doctors are on duty, so a laststand player
 -- isn't stuck waiting forever for a human EMS response. shouldSelfHeal is
--- pure (test/smoke/doctors.lua); the sweep thread below is the only
+-- pure (.workspace/test/smoke/doctors.lua); the sweep thread below is the only
 -- side-effecting part.
 
 Doctors = Doctors or {}

@@ -336,7 +336,7 @@ local function isVector3(value)
 end
 
 ---Validates the structural configuration required by hospital and transport flows.
----Kept Lua-table based so test/mocks.lua can load this file outside FiveM.
+---Kept Lua-table based so .workspace/test/mocks.lua can load this file outside FiveM.
 ---@return boolean
 function Config.validate()
     local hospitalNames, beds, bones = {}, {}, {}
