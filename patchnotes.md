@@ -1,2 +1,3 @@
+- hardening: legacy hospital events share a per-player rate limit (`Config.compat.rateLimitEvents`)
 - 0.2.2
   - added version check

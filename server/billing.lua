@@ -6,7 +6,7 @@
 Billing = Billing or {}
 
 -- kora_core has no Kora proxy: every call crosses the exports boundary.
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 ---Base hospital fee plus Config.billing.perWoundCost[tier] for every still-open
 ---wound at respawn time -- more/worse wounds cost more, same as a real ER
@@ -37,16 +37,16 @@ function Billing.charge(src, cost, reason)
     local account, fallbackAccount = Config.billing.account, Config.billing.fallbackAccount
     local debitReason = reason or 'EMS hospital bill'
     local bankDebit = 0
-    local available = QBCore:getMoney(src, account) or 0
+    local available = Core:getMoney(src, account) or 0
     local fromPrimary = math.min(available, cost)
     if fromPrimary > 0 then
-        local removed = QBCore:removeMoney(src, account, fromPrimary, debitReason)
+        local removed = Core:removeMoney(src, account, fromPrimary, debitReason)
         if removed and account == 'bank' then bankDebit = fromPrimary end
     end
 
     local remainder = cost - fromPrimary
     if remainder > 0 then
-        local removed = QBCore:removeMoney(src, fallbackAccount, remainder, debitReason)
+        local removed = Core:removeMoney(src, fallbackAccount, remainder, debitReason)
         if removed and fallbackAccount == 'bank' then bankDebit = bankDebit + remainder end
     end
 

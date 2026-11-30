@@ -153,6 +153,7 @@ Config.compat = {
     enabled = true,                   -- enables legacy qb-ambulancejob compatibility endpoints
     acceptClientInjurySync = false,   -- legacy injury sync remains opt-in; server-owned injury reports are preferred
     allowDestructiveItemEvents = false, -- legacy item-removal events never remove inventory without explicit opt-in
+    rateLimitEvents = true,           -- legacy hospital:* events share one per-player limit (30 per 10 s); false removes it
     reviveNotice = false,             -- true: hospital:client:Revive / RevivePlayer (fired by admin /revive and the admin menu) show an "EMS - a medic must perform CPR" toast; false = silent, an admin revive already stands the player up
 }
 

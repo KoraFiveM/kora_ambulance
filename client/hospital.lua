@@ -48,14 +48,14 @@ local function startCare(care)
     if type(anim) == 'table' and type(anim.dict) == 'string' and type(anim.clip) == 'string' then
         CreateThread(function()
             if activeCare ~= care then return end
-            RequestAnimDict(anim.dict)
-            local deadline = GetGameTimer() + 5000
-            while activeCare == care and not HasAnimDictLoaded(anim.dict) and GetGameTimer() < deadline do
-                Wait(10)
-            end
+            local ok, loaded = pcall(Kora.stream.loadAnimDict, anim.dict, nil, {
+                timeout = 5000,
+                shouldContinue = function() return activeCare == care end,
+            })
+            loaded = ok and loaded
 
             if activeCare == care then
-                if HasAnimDictLoaded(anim.dict) then
+                if loaded then
                     TaskPlayAnim(PlayerPedId(), anim.dict, anim.clip, 8.0, -8.0, -1, anim.flag or 1, 0.0, false, false, false)
                 else
                     Kora.logging.warn(

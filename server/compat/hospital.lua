@@ -4,15 +4,26 @@
 
 if not Config.compat.enabled then return end
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
+
+-- Every legacy event in this file shares one per-player limit (Config.compat.rateLimitEvents).
+local registerNetEvent = RegisterNetEvent
+local function RegisterNetEvent(name, handler)
+    registerNetEvent(name, function(...)
+        if Config.compat.rateLimitEvents ~= false and not Kora.guard.rate(source, 'ambulance:compat', 30, 10000) then
+            return
+        end
+        return handler(...)
+    end)
+end
 
 local function isOnDutyEMS(src)
-    local job = QBCore:getJob(src)
+    local job = Core:getJob(src)
     return job ~= nil and job.name == Config.job.name and job.onduty == true
 end
 
 local function nearbyPlayers(a, b, range)
-    if not QBCore:getPlayerData(a) or not QBCore:getPlayerData(b) then return false end
+    if not Core:getPlayerData(a) or not Core:getPlayerData(b) then return false end
     return Kora.world.resolveNearbyPlayer(a, b, { maxDistance = range }) ~= nil
 end
 
@@ -177,15 +188,15 @@ RegisterNetEvent('hospital:server:TreatWounds', function(targetSrc)
 end)
 
 RegisterNetEvent('hospital:server:UseFirstAid', function()
-    QBCore:useItem(source, 'bandage')
+    Core:useItem(source, 'bandage')
 end)
 
 RegisterNetEvent('hospital:server:UseIfaks', function()
-    QBCore:useItem(source, 'ifak')
+    Core:useItem(source, 'ifak')
 end)
 
 RegisterNetEvent('hospital:server:UsePainkillers', function()
-    QBCore:useItem(source, 'painkillers')
+    Core:useItem(source, 'painkillers')
 end)
 
 RegisterNetEvent('hospital:server:CanHelp', function()
@@ -194,7 +205,7 @@ end)
 
 local function registerDestructiveRemoval(eventName, itemName)
     RegisterNetEvent(eventName, function()
-        if Config.compat.allowDestructiveItemEvents then QBCore:removeItem(source, itemName, 1) end
+        if Config.compat.allowDestructiveItemEvents then Core:removeItem(source, itemName, 1) end
     end)
 end
 
@@ -203,7 +214,7 @@ registerDestructiveRemoval('hospital:server:removeIfaks', 'ifak')
 registerDestructiveRemoval('hospital:server:removePainkillers', 'painkillers')
 
 Kora.callback.register('hospital:GetDoctors', function()
-    return #QBCore:getPlayersByJob(Config.job.name, true)
+    return #Core:getPlayersByJob(Config.job.name, true)
 end)
 
 Kora.callback.register('hospital:GetPlayerStatus', function(src, targetSrc)
@@ -223,14 +234,14 @@ Kora.callback.register('hospital:GetPlayerBleeding', function(src, targetSrc)
 end)
 
 exports('GetDoctorCount', function()
-    return #QBCore:getPlayersByJob(Config.job.name, true)
+    return #Core:getPlayersByJob(Config.job.name, true)
 end)
 
-QBCore:addCommand('aheal', 'Heal a player (admin)', {
+Core:addCommand('aheal', 'Heal a player (admin)', {
     { name = 'id', help = 'Player ID (optional)' },
 }, false, function(source, args)
     local target = args[1] and tonumber(args[1]) or source
-    if not target or target <= 0 or not QBCore:getPlayerData(target) then
+    if not target or target <= 0 or not Core:getPlayerData(target) then
         TriggerClientEvent('QBCore:Notify', source, 'Player not online.', 'error')
         return
     end
@@ -245,8 +256,8 @@ QBCore:addCommand('aheal', 'Heal a player (admin)', {
     TriggerClientEvent('QBCore:Notify', source, ('Healed player %d.'):format(target), 'success')
 end, 'admin')
 
-QBCore:addCommand('status', 'Check your health status (EMS)', {}, false, function(source)
-    local job = QBCore:getJob(source)
+Core:addCommand('status', 'Check your health status (EMS)', {}, false, function(source)
+    local job = Core:getJob(source)
     if not job or job.name ~= Config.job.name then
         TriggerClientEvent('QBCore:Notify', source, 'You are not EMS.', 'error')
         return

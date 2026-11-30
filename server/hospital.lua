@@ -4,7 +4,7 @@
 
 Hospital = Hospital or {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 local sessions = {} -- src -> { token, hospital, bedIndex, readyAt, expiresAt }
 local reservedBeds = {} -- "hospital:index" -> src
 local nextToken = 0
@@ -67,7 +67,7 @@ end
 ---@param hospitalName string
 ---@return table|false, string|nil
 function Hospital.requestCheckIn(src, hospitalName)
-    if not QBCore:getPlayerData(src) then return false, Kora.lang('error.patient_unavailable') end
+    if not Core:getPlayerData(src) then return false, Kora.lang('error.patient_unavailable') end
     if type(hospitalName) ~= 'string' then return false, Kora.lang('error.unknown_hospital') end
 
     local hospital = getHospital(hospitalName)

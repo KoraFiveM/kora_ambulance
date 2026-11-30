@@ -3,7 +3,7 @@
 
 Death = Death or {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 local MEDICAL_VERSION = 1
 local MAX_SEQUENCE = 9007199254740991
 
@@ -42,8 +42,8 @@ end
 ---@param src integer
 ---@return "alive"|"laststand"|"dead"
 function Death.getState(src)
-    if QBCore:getMetaData(src, 'isdead') == true then return 'dead' end
-    if QBCore:getMetaData(src, 'inlaststand') == true then return 'laststand' end
+    if Core:getMetaData(src, 'isdead') == true then return 'dead' end
+    if Core:getMetaData(src, 'inlaststand') == true then return 'laststand' end
     return 'alive'
 end
 
@@ -66,8 +66,8 @@ local function copyWounds(src)
 end
 
 local function persistMedical(src)
-    if not QBCore:getPlayerData(src) then return end
-    QBCore:setMetaData(src, 'kora_ambulanceMedical', {
+    if not Core:getPlayerData(src) then return end
+    Core:setMetaData(src, 'kora_ambulanceMedical', {
         version = MEDICAL_VERSION,
         wounds = copyWounds(src),
         bleedStopped = bleedStopped[src] or nil,
@@ -202,8 +202,8 @@ function Death.enterLaststand(src, cause)
     local newState, changed = Death.transition(Death.getState(src), 'died')
     if not changed or newState ~= 'laststand' then return false end
 
-    QBCore:setMetaData(src, 'inlaststand', true)
-    QBCore:setMetaData(src, 'isdead', false)
+    Core:setMetaData(src, 'inlaststand', true)
+    Core:setMetaData(src, 'isdead', false)
     laststandAt[src] = os.time()
     deadAt[src] = nil
     persistMedical(src)
@@ -228,8 +228,8 @@ function Death.markDead(src, effectiveDeadAt)
     if state == 'laststand' then newState, changed = Death.transition(state, 'bledOut') end
     if not changed or newState ~= 'dead' then return false end
 
-    QBCore:setMetaData(src, 'isdead', true)
-    QBCore:setMetaData(src, 'inlaststand', false)
+    Core:setMetaData(src, 'isdead', true)
+    Core:setMetaData(src, 'inlaststand', false)
     laststandAt[src] = nil
     deadAt[src] = effectiveDeadAt or os.time()
     persistMedical(src)
@@ -256,8 +256,8 @@ function Death.reviveInField(src, healthPct, clearAll)
     local _, changed = Death.transition(state, 'revived')
     if not changed then return false end
 
-    QBCore:setMetaData(src, 'isdead', false)
-    QBCore:setMetaData(src, 'inlaststand', false)
+    Core:setMetaData(src, 'isdead', false)
+    Core:setMetaData(src, 'inlaststand', false)
     laststandAt[src] = nil
     deadAt[src] = nil
     markHealed(src)
@@ -283,7 +283,7 @@ end
 ---@param src integer
 ---@return boolean
 function Death.fullRevive(src)
-    if not QBCore:getPlayerData(src) then return false end
+    if not Core:getPlayerData(src) then return false end
     if Death.getState(src) ~= 'alive' then return Death.reviveInField(src, 100, true) end
 
     markHealed(src)
@@ -316,7 +316,7 @@ end
 function Death.medicsOnDuty(src)
     local seen, count = {}, 0
     for _, jobName in ipairs(Config.death.respawn.blockWhenMedics.jobs) do
-        for _, medic in ipairs(QBCore:getPlayersByJob(jobName, true)) do
+        for _, medic in ipairs(Core:getPlayersByJob(jobName, true)) do
             if medic ~= src and not seen[medic] then
                 seen[medic] = true
                 count = count + 1
@@ -374,14 +374,14 @@ function Death.respawnAtHospital(src, hospitalName)
     local _, changed = Death.transition(state, 'respawned')
     if not changed then return false, Kora.lang('error.invalid_transition') end
 
-    QBCore:setMetaData(src, 'isdead', false)
-    QBCore:setMetaData(src, 'inlaststand', false)
+    Core:setMetaData(src, 'isdead', false)
+    Core:setMetaData(src, 'inlaststand', false)
     laststandAt[src] = nil
     deadAt[src] = nil
     Death.clearAllWounds(src)
     persistMedical(src)
     publishDownState(src, 'alive')
-    QBCore:reset(src)
+    Core:reset(src)
 
     sentBlock[src] = nil
     if Config.death.respawn.clearInventory then
@@ -443,10 +443,10 @@ local function medicalMatches(raw, clean)
 end
 
 local function restorePlayer(src)
-    if not QBCore:getPlayerData(src) then return end
+    if not Core:getPlayerData(src) then return end
 
     local now = os.time()
-    local raw = QBCore:getMetaData(src, 'kora_ambulanceMedical')
+    local raw = Core:getMetaData(src, 'kora_ambulanceMedical')
     local versioned = type(raw) == 'table' and raw.version == MEDICAL_VERSION
     local clean = {
         version = MEDICAL_VERSION,
@@ -461,9 +461,9 @@ local function restorePlayer(src)
     local state = Death.getState(src)
     local expectedDead = state == 'dead'
     local expectedLaststand = state == 'laststand'
-    if QBCore:getMetaData(src, 'isdead') ~= expectedDead then QBCore:setMetaData(src, 'isdead', expectedDead) end
-    if QBCore:getMetaData(src, 'inlaststand') ~= expectedLaststand then
-        QBCore:setMetaData(src, 'inlaststand', expectedLaststand)
+    if Core:getMetaData(src, 'isdead') ~= expectedDead then Core:setMetaData(src, 'isdead', expectedDead) end
+    if Core:getMetaData(src, 'inlaststand') ~= expectedLaststand then
+        Core:setMetaData(src, 'inlaststand', expectedLaststand)
     end
     if state == 'dead' then
         laststandAt[src] = nil
@@ -503,7 +503,7 @@ local function restorePlayer(src)
 end
 
 Kora.callback.register('kora_ambulance:server:reportDeath', function(src, cause)
-    if not QBCore:getPlayerData(src) then return false end
+    if not Core:getPlayerData(src) then return false end
     if Death.isLaststand(src) then return true end
     local ped = GetPlayerPed(src)
     if not ped or ped == 0 or GetEntityHealth(ped) > 0 then return false end
@@ -527,7 +527,7 @@ local function resolveObservedBodyPart(payload)
 end
 
 Kora.events.register('kora_ambulance:server:hitObserved', function(src, payload)
-    if not QBCore:getPlayerData(src) or not Death.isAlive(src) then return end
+    if not Core:getPlayerData(src) or not Death.isAlive(src) then return end
     if type(payload) ~= 'table' then return end
     if healGraceUntil[src] and GetGameTimer() < healGraceUntil[src] then return end
 
@@ -571,7 +571,7 @@ AddEventHandler('kora_core:server:playerLoaded', restorePlayer)
 
 CreateThread(function()
     Wait(0)
-    for _, src in ipairs(QBCore:getPlayers()) do restorePlayer(src) end
+    for _, src in ipairs(Core:getPlayers()) do restorePlayer(src) end
 end)
 
 ---Closes every wound of an alive player whose health is back at max (healed
@@ -582,7 +582,7 @@ end)
 ---@param src integer
 ---@return boolean
 local function isHealthy(src)
-    if not QBCore:getPlayerData(src) or Death.getState(src) ~= 'alive' then return false end
+    if not Core:getPlayerData(src) or Death.getState(src) ~= 'alive' then return false end
     local ped = GetPlayerPed(src)
     return ped ~= nil and ped ~= 0 and GetEntityHealth(ped) >= GetEntityMaxHealth(ped) - Config.injuries.healthyMargin
 end
@@ -614,7 +614,7 @@ end
 -- left to close the authoritative state is pushed anyway, so a client that
 -- still shows a stale pill reconciles (and reports it, see statusStale).
 Kora.events.register('kora_ambulance:server:healthRestored', function(src)
-    if not Config.injuries.clearOnHealEvent or not QBCore:getPlayerData(src) then return end
+    if not Config.injuries.clearOnHealEvent or not Core:getPlayerData(src) then return end
     Death._clearIfHealthy(src)
     if Death.getState(src) == 'alive' and next(Death.getWoundData(src)) == nil then
         pushStatus(src)
@@ -627,7 +627,7 @@ end, { rateLimit = { max = 3, window = 10000 } })
 -- refused (an effect it applied itself cannot be removed by this resource).
 -- The ledger decides: the pill is only force-cleared while no wound backs it.
 Kora.events.register('kora_ambulance:server:statusStale', function(src, name)
-    if not QBCore:getPlayerData(src) then return end
+    if not Core:getPlayerData(src) then return end
     local tier = Wounds.worstOpenTier(Death.getWoundData(src))
     local level = tier and Wounds.woundLevelDef(tier)
     if name == 'bleeding' and (not tier or bleedStopped[src]) then
@@ -648,7 +648,7 @@ function Death._sweep()
     for src in pairs(laststandAt) do externallyRevived[src] = true end
     for src in pairs(deadAt) do externallyRevived[src] = true end
     for src in pairs(externallyRevived) do
-        if QBCore:getPlayerData(src) and Death.getState(src) == 'alive' then Death.fullRevive(src) end
+        if Core:getPlayerData(src) and Death.getState(src) == 'alive' then Death.fullRevive(src) end
     end
 
     if Config.injuries.clearWhenHealthy then
@@ -687,7 +687,7 @@ end)
 ---@return table|nil status
 local function getPatientStatus(src)
     src = tonumber(src)
-    if not src or not QBCore:getPlayerData(src) then return nil end
+    if not src or not Core:getPlayerData(src) then return nil end
     return {
         version = MEDICAL_VERSION,
         state = Death.getState(src),

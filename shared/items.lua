@@ -4,19 +4,19 @@
 -- automatically via Kora.status whenever the item is used, so nothing in this
 -- resource's own client/server code calls Kora.fx/StartScreenEffect directly
 -- for these items. `effect` is registered TWICE, deliberately: once on the
--- item record itself (QBCore:registerShared, server-authoritative,
+-- item record itself (Core:registerShared, server-authoritative,
 -- what Core.consumables' hook reads) and once directly into Kora.status's own
 -- registry (Kora.status.registerEffect, shared realm) -- Kora.status.apply only
 -- knows an effect BY NAME if it was separately registered there; the item
 -- record's `effect` field alone is not enough for playback to resolve it.
 --
 -- The REAL gameplay effect of each item (stopping bleed, restoring HP) is
--- NOT here -- that's server/items.lua's QBCore:createUseable handlers,
+-- NOT here -- that's server/items.lua's Core:createUseable handlers,
 -- which run independently of this cosmetic bridge.
 
 KoraAmbulance = KoraAmbulance or {}
 
-local QBCore = exports.kora_core
+local Core = exports.kora_core
 
 KoraAmbulance.items = {
     {
@@ -94,6 +94,6 @@ end
 
 if IsDuplicityVersion() then
     for _, item in ipairs(KoraAmbulance.items) do
-        QBCore:registerShared('items', item.name, item)
+        Core:registerShared('items', item.name, item)
     end
 end

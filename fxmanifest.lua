@@ -5,7 +5,7 @@ lua54 'yes'
 name 'kora_ambulance'
 provide 'qb-ambulancejob'
 author 'Kora'
-version '0.2.2'
+version '1.0.0'
 description 'Authoritative EMS care, anatomical injuries, hospital admissions, transport, dispatch and billing'
 
 dependency 'kora_lib'
