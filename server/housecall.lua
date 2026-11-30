@@ -4,7 +4,7 @@
 --      every on-duty EMS.
 --   2. The house-call QUEUE -- a non-emergency request sits in a shared,
 --      EMS-browsable queue until a paramedic explicitly accepts it. Queue
---      mutation is pure (test/smoke/housecall.lua exercises
+--      mutation is pure (.workspace/test/smoke/housecall.lua exercises
 --      submitToQueue/acceptFromQueue directly); only the command/event
 --      wiring below has side effects.
 
