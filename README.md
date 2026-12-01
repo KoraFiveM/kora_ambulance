@@ -25,7 +25,7 @@ queue.
 - kora_target
 - kora_dispatch
 
-See [the full documentation](docs/index.md) for setup, configuration, commands and integration hooks.
+See [the full documentation](.workspace/docs/index.md) for setup, configuration, commands and integration hooks.
 
 ## Installation
 
@@ -39,7 +39,7 @@ Settings live in `shared/config.lua`. Debug output is off by default.
 
 ## Compatibility
 
-`kora_ambulance` `provide`s `qb-ambulancejob` and ships a guarded `hospital:*` adapter (`server/compat/hospital.lua`, `client/compat.lua`) so common legacy integrations keep working, without the insecure client-authoritative shortcuts. See [docs/](docs/index.md).
+`kora_ambulance` `provide`s `qb-ambulancejob` and ships a guarded `hospital:*` adapter (`server/compat/hospital.lua`, `client/compat.lua`) so common legacy integrations keep working, without the insecure client-authoritative shortcuts. See [.workspace/docs/](.workspace/docs/index.md).
 
 ## Licence
 
