@@ -10,7 +10,7 @@ When you add, change, or remove a feature, config option, command, export, event
 
 Docs rules: plain Markdown with `title`/`sidebar_position` front matter (no `id`/`slug`), relative links only between docs pages, assets inside `.workspace/docs/`, fenced code blocks with a language, and no raw `<`, `>`, `{`, `}` outside code (pages are parsed as MDX). The release version comes from `fxmanifest.lua`'s `version` field.
 
-Docs live in `.workspace/docs/`, kora_qa scenarios in `.workspace/qa/`.
+Docs live in `.workspace/docs/`, kora_qa scenarios in `.workspace/qa/`. Release notes live in `.workspace/CHANGELOG.md` and `.workspace/patchnotes.md`; the version check is `server/kora_versioncheck.lua`.
 
 ## Shared contribution standards
 
