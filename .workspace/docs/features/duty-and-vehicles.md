@@ -7,7 +7,7 @@ sidebar_position: 5
 
 ## Duty
 
-There are two ways to toggle duty: the `/ems-duty` command and the **Toggle Duty** target at a hospital `duty` point. The target simply runs the command. The server (`Duty.setDuty`) requires that:
+There are two ways to toggle duty: the `/ems-duty` command and the **Toggle Duty** target at a hospital `duty` point. The target runs the command. The server (`Duty.setDuty`) requires that:
 
 - the player's job is `Config.job.name` (`You are not employed as EMS.`),
 - the player is near a configured hospital `duty` point. The allowed distance is the larger of 3 m and that hospital's duty zone radius (`Use a hospital duty point to change duty status.`),

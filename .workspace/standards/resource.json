@@ -16,7 +16,7 @@
       "client/treatment.lua"
     ],
     "server": [
-      "kora_versioncheck.lua",
+      "server/kora_versioncheck.lua",
       "server/billing.lua",
       "server/compat/hospital.lua",
       "server/death.lua",
@@ -85,7 +85,7 @@
     "txData/*",
     "storage/*",
     "stream/*",
-    "docs/*",
+    ".workspace/docs/*",
     "__pycache__/*",
     "modules/lookup/data/*"
   ],

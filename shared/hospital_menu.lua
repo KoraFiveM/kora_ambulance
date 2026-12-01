@@ -4,7 +4,7 @@
 -- configured hospital outside FiveM.
 --
 -- Every feature is optional: a hospital entry that omits (or malforms) a field
--- simply gets no zone for that feature, and never stops the others -- or the
+-- gets no zone for that feature, and never stops the others -- or the
 -- other hospitals -- from being built.
 
 HospitalMenu = HospitalMenu or {}
