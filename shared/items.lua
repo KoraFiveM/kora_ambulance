@@ -9,7 +9,6 @@
 -- registry (Kora.status.registerEffect, shared realm) -- Kora.status.apply only
 -- knows an effect BY NAME if it was separately registered there; the item
 -- record's `effect` field alone is not enough for playback to resolve it.
---
 -- The REAL gameplay effect of each item (stopping bleed, restoring HP) is
 -- NOT here -- that's server/items.lua's Core:createUseable handlers,
 -- which run independently of this cosmetic bridge.
@@ -89,7 +88,9 @@ KoraAmbulance.items = {
 }
 
 for _, item in ipairs(KoraAmbulance.items) do
-    if item.effect then Kora.status.registerEffect(item.name, item.effect) end
+    if item.effect then
+        Kora.status.registerEffect(item.name, item.effect)
+    end
 end
 
 if IsDuplicityVersion() then

@@ -2,7 +2,9 @@
 -- but every meaningful mutation delegates to the native validated workflow.
 -- Insecure historical shortcuts are intentionally inert by default.
 
-if not Config.compat.enabled then return end
+if not Config.compat.enabled then
+    return
+end
 
 local Core = exports.kora_core
 
@@ -23,38 +25,50 @@ local function isOnDutyEMS(src)
 end
 
 local function nearbyPlayers(a, b, range)
-    if not Core:getPlayerData(a) or not Core:getPlayerData(b) then return false end
+    if not Core:getPlayerData(a) or not Core:getPlayerData(b) then
+        return false
+    end
     return Kora.world.resolveNearbyPlayer(a, b, { maxDistance = range }) ~= nil
 end
 
 local function nearbyHospital(src, checkInOnly)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return nil end
+    if not ped or ped == 0 then
+        return nil
+    end
     local coords = GetEntityCoords(ped)
 
     for _, hospital in ipairs(Config.hospitals) do
         local point = checkInOnly and (hospital.checkIn or hospital.coords) or hospital.coords
         local range = checkInOnly and Config.hospitalCare.interactionRange or 15.0
-        if #(coords - vector3(point.x, point.y, point.z)) <= range then return hospital end
+        if #(coords - vector3(point.x, point.y, point.z)) <= range then
+            return hospital
+        end
     end
     return nil
 end
 
 local function mayReadPatient(src, targetSrc)
-    if src == targetSrc then return true end
+    if src == targetSrc then
+        return true
+    end
     return isOnDutyEMS(src) and nearbyPlayers(src, targetSrc, Config.treatment.range)
 end
 
 local function copyWounds(src)
     local copy = {}
-    for bodyPart, tier in pairs(Death.getWoundData(src)) do copy[bodyPart] = tier end
+    for bodyPart, tier in pairs(Death.getWoundData(src)) do
+        copy[bodyPart] = tier
+    end
     return copy
 end
 
 RegisterNetEvent('hospital:server:SetDeathStatus', function(isDead)
     local src = source
     local ped = GetPlayerPed(src)
-    if isDead == true and ped and ped ~= 0 and GetEntityHealth(ped) <= 0 then Death.markDead(src) end
+    if isDead == true and ped and ped ~= 0 and GetEntityHealth(ped) <= 0 then
+        Death.markDead(src)
+    end
 end)
 
 RegisterNetEvent('hospital:server:SetLaststandStatus', function(inLaststand)
@@ -67,31 +81,49 @@ end)
 
 local playerAlerts = {
     ['kora_ambulance:emergency'] = {
-        jobTypes = { Config.job.type }, code = '10-52', title = Kora.lang('dispatch.medical_emergency'),
-        message = Kora.lang('dispatch.patient_assistance'), priority = 1, icon = 'heart-pulse',
+        jobTypes = { Config.job.type },
+        code = '10-52',
+        title = Kora.lang('dispatch.medical_emergency'),
+        message = Kora.lang('dispatch.patient_assistance'),
+        priority = 1,
+        icon = 'heart-pulse',
         cooldown = Config.dispatch.autoCallCooldown,
     },
     ['kora_ambulance:doctor'] = {
-        jobTypes = { Config.job.type }, code = '10-51', title = Kora.lang('dispatch.doctor_requested'),
-        message = Kora.lang('dispatch.doctor_needed'), priority = 3, icon = 'stethoscope',
+        jobTypes = { Config.job.type },
+        code = '10-51',
+        title = Kora.lang('dispatch.doctor_requested'),
+        message = Kora.lang('dispatch.doctor_needed'),
+        priority = 3,
+        icon = 'stethoscope',
         cooldown = Config.dispatch.autoCallCooldown,
     },
 }
 
 for key, definition in pairs(playerAlerts) do
     local ok, err = exports.kora_dispatch:registerPlayerAlert(key, definition)
-    if not ok then Kora.logging.warn('dispatch.alert_register_failed', 'Could not register a dispatch alert', { alert = tostring(key), error = tostring(err) }) end
+    if not ok then
+        Kora.logging.warn(
+            'dispatch.alert_register_failed',
+            'Could not register a dispatch alert',
+            { alert = tostring(key), error = tostring(err) }
+        )
+    end
 end
 
 RegisterNetEvent('hospital:server:ambulanceAlert', function()
     local src = source
-    if Death.isAlive(src) then return end
+    if Death.isAlive(src) then
+        return
+    end
     exports.kora_dispatch:createPlayerCall(src, 'kora_ambulance:emergency')
 end)
 
 RegisterNetEvent('hospital:server:SendDoctorAlert', function()
     local src = source
-    if not nearbyHospital(src) then return end
+    if not nearbyHospital(src) then
+        return
+    end
     exports.kora_dispatch:createPlayerCall(src, 'kora_ambulance:doctor')
 end)
 
@@ -101,7 +133,9 @@ RegisterNetEvent('hospital:server:RespawnAtHospital', function(hospital)
         hospital = entry and entry.name or nil
     end
     local ok, reason = Death.respawnAtHospital(source, hospital)
-    if not ok and reason then Kora.bridge.sendNotify(source, { title = Kora.lang('title.ems'), message = reason, type = 'error' }) end
+    if not ok and reason then
+        Kora.bridge.sendNotify(source, { title = Kora.lang('title.ems'), message = reason, type = 'error' })
+    end
 end)
 
 -- A legacy bed index is never trusted. The closest configured check-in picks
@@ -110,11 +144,16 @@ RegisterNetEvent('hospital:server:SendToBed', function(_bedIndex)
     local src = source
     local hospital = nearbyHospital(src, true)
     if not hospital then
-        Kora.bridge.sendNotify(src, { title = Kora.lang('title.hospital'), message = Kora.lang('ui.use_desk'), type = 'error' })
+        Kora.bridge.sendNotify(
+            src,
+            { title = Kora.lang('title.hospital'), message = Kora.lang('ui.use_desk'), type = 'error' }
+        )
         return
     end
     local _, reason = Hospital.requestCheckIn(src, hospital.name)
-    if reason then Kora.bridge.sendNotify(src, { title = Kora.lang('title.hospital'), message = reason, type = 'error' }) end
+    if reason then
+        Kora.bridge.sendNotify(src, { title = Kora.lang('title.hospital'), message = reason, type = 'error' })
+    end
 end)
 
 RegisterNetEvent('hospital:server:LeaveBed', function()
@@ -122,14 +161,17 @@ RegisterNetEvent('hospital:server:LeaveBed', function()
 end)
 
 RegisterNetEvent('hospital:server:SyncInjuries', function(injuries)
-    if not Config.compat.acceptClientInjurySync or type(injuries) ~= 'table' then return end
-    if injuries.limbs ~= nil or injuries.isBleeding ~= nil then return end
+    if not Config.compat.acceptClientInjurySync or type(injuries) ~= 'table' then
+        return
+    end
+    if injuries.limbs ~= nil or injuries.isBleeding ~= nil then
+        return
+    end
 
     local src = source
     for bodyPart, tier in pairs(injuries) do
         tier = math.floor(tonumber(tier) or 0)
-        if type(bodyPart) == 'string' and Wounds.bodyPartDef(bodyPart)
-            and tier >= 1 and tier <= Wounds.MAX_TIER then
+        if type(bodyPart) == 'string' and Wounds.bodyPartDef(bodyPart) and tier >= 1 and tier <= Wounds.MAX_TIER then
             Death.recordWound(src, bodyPart, tier)
         end
     end
@@ -139,13 +181,17 @@ end)
 -- never let its caller increase weapon damage.
 RegisterNetEvent('hospital:server:SetWeaponDamage', function(weaponHash, modifier)
     modifier = tonumber(modifier)
-    if type(weaponHash) ~= 'number' or not modifier then return end
+    if type(weaponHash) ~= 'number' or not modifier then
+        return
+    end
     modifier = math.max(0.0, math.min(1.0, modifier))
     TriggerClientEvent('hospital:client:SetWeaponDamage', source, weaponHash, modifier)
 end)
 
 RegisterNetEvent('hospital:server:RestoreWeaponDamage', function(weaponHash)
-    if type(weaponHash) ~= 'number' then return end
+    if type(weaponHash) ~= 'number' then
+        return
+    end
     TriggerClientEvent('hospital:client:RestoreWeaponDamage', source, weaponHash)
 end)
 
@@ -171,9 +217,15 @@ end)
 RegisterNetEvent('hospital:server:RevivePlayer', function(targetSrc)
     local src = source
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc == src or not isOnDutyEMS(src)
+    if
+        not targetSrc
+        or targetSrc == src
+        or not isOnDutyEMS(src)
         or not nearbyPlayers(src, targetSrc, Config.death.reviveRange)
-        or Death.isAlive(targetSrc) then return end
+        or Death.isAlive(targetSrc)
+    then
+        return
+    end
 
     TriggerClientEvent('kora_ambulance:client:reviveRequested', src, targetSrc)
 end)
@@ -181,8 +233,14 @@ end)
 RegisterNetEvent('hospital:server:TreatWounds', function(targetSrc)
     local src = source
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc == src or not isOnDutyEMS(src)
-        or not nearbyPlayers(src, targetSrc, Config.treatment.range) then return end
+    if
+        not targetSrc
+        or targetSrc == src
+        or not isOnDutyEMS(src)
+        or not nearbyPlayers(src, targetSrc, Config.treatment.range)
+    then
+        return
+    end
 
     TriggerClientEvent('kora_ambulance:client:treatmentRequested', src, targetSrc)
 end)
@@ -205,7 +263,9 @@ end)
 
 local function registerDestructiveRemoval(eventName, itemName)
     RegisterNetEvent(eventName, function()
-        if Config.compat.allowDestructiveItemEvents then Core:removeItem(source, itemName, 1) end
+        if Config.compat.allowDestructiveItemEvents then
+            Core:removeItem(source, itemName, 1)
+        end
     end)
 end
 
@@ -219,7 +279,9 @@ end)
 
 Kora.callback.register('hospital:GetPlayerStatus', function(src, targetSrc)
     local who = tonumber(targetSrc) or src
-    if not mayReadPatient(src, who) then return nil, Kora.lang('error.access') end
+    if not mayReadPatient(src, who) then
+        return nil, Kora.lang('error.access')
+    end
     return {
         isdead = Death.isDead(who),
         inlaststand = Death.isLaststand(who),
@@ -229,7 +291,9 @@ end)
 
 Kora.callback.register('hospital:GetPlayerBleeding', function(src, targetSrc)
     local who = tonumber(targetSrc) or src
-    if not mayReadPatient(src, who) then return nil, Kora.lang('error.access') end
+    if not mayReadPatient(src, who) then
+        return nil, Kora.lang('error.access')
+    end
     return Death.isBleeding(who)
 end)
 
@@ -237,24 +301,31 @@ exports('GetDoctorCount', function()
     return #Core:getPlayersByJob(Config.job.name, true)
 end)
 
-Core:addCommand('aheal', 'Heal a player (admin)', {
-    { name = 'id', help = 'Player ID (optional)' },
-}, false, function(source, args)
-    local target = args[1] and tonumber(args[1]) or source
-    if not target or target <= 0 or not Core:getPlayerData(target) then
-        TriggerClientEvent('QBCore:Notify', source, 'Player not online.', 'error')
-        return
-    end
+Core:addCommand(
+    'aheal',
+    'Heal a player (admin)',
+    {
+        { name = 'id', help = 'Player ID (optional)' },
+    },
+    false,
+    function(source, args)
+        local target = args[1] and tonumber(args[1]) or source
+        if not target or target <= 0 or not Core:getPlayerData(target) then
+            TriggerClientEvent('QBCore:Notify', source, 'Player not online.', 'error')
+            return
+        end
 
-    if Death.getState(target) == 'alive' then
-        Death.fullRevive(target)
-        TriggerClientEvent('kora_ambulance:client:revived', target, 100)
-    else
-        Death.reviveInField(target, 100, true)
-    end
-    Kora.logging.event('ambulance:aheal', source, { target = target })
-    TriggerClientEvent('QBCore:Notify', source, ('Healed player %d.'):format(target), 'success')
-end, 'admin')
+        if Death.getState(target) == 'alive' then
+            Death.fullRevive(target)
+            TriggerClientEvent('kora_ambulance:client:revived', target, 100)
+        else
+            Death.reviveInField(target, 100, true)
+        end
+        Kora.logging.event('ambulance:aheal', source, { target = target })
+        TriggerClientEvent('QBCore:Notify', source, ('Healed player %d.'):format(target), 'success')
+    end,
+    'admin'
+)
 
 Core:addCommand('status', 'Check your health status (EMS)', {}, false, function(source)
     local job = Core:getJob(source)

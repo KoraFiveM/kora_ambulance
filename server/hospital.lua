@@ -11,7 +11,9 @@ local nextToken = 0
 
 local function getHospital(name)
     for _, hospital in ipairs(Config.hospitals) do
-        if hospital.name == name then return hospital end
+        if hospital.name == name then
+            return hospital
+        end
     end
 end
 
@@ -21,23 +23,33 @@ end
 
 local function isNear(src, point, range)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     return #(GetEntityCoords(ped) - vector3(point.x, point.y, point.z)) <= range
 end
 
 local function hasInjury(src)
-    if Death.isLaststand(src) then return true end
-    if next(Death.getWoundData(src)) then return true end
+    if Death.isLaststand(src) then
+        return true
+    end
+    if next(Death.getWoundData(src)) then
+        return true
+    end
 
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     local maxHealth = GetEntityMaxHealth(ped)
     return GetEntityHealth(ped) < maxHealth - Config.injuries.healthTolerance
 end
 
 local function releaseSession(src, reason)
     local session = sessions[src]
-    if not session then return false end
+    if not session then
+        return false
+    end
 
     sessions[src] = nil
     reservedBeds[getBedKey(session.hospital, session.bedIndex)] = nil
@@ -67,24 +79,44 @@ end
 ---@param hospitalName string
 ---@return table|false, string|nil
 function Hospital.requestCheckIn(src, hospitalName)
-    if not Core:getPlayerData(src) then return false, Kora.lang('error.patient_unavailable') end
-    if type(hospitalName) ~= 'string' then return false, Kora.lang('error.unknown_hospital') end
+    if not Core:getPlayerData(src) then
+        return false, Kora.lang('error.patient_unavailable')
+    end
+    if type(hospitalName) ~= 'string' then
+        return false, Kora.lang('error.unknown_hospital')
+    end
 
     local hospital = getHospital(hospitalName)
-    if not hospital then return false, Kora.lang('error.unknown_hospital') end
-    if sessions[src] then return false, Kora.lang('error.bed_reserved') end
+    if not hospital then
+        return false, Kora.lang('error.unknown_hospital')
+    end
+    if sessions[src] then
+        return false, Kora.lang('error.bed_reserved')
+    end
     if not hospital.beds or #hospital.beds == 0 then
-        if Config.Debug then Kora.logging.warn('hospital.check_in_refused', 'Check-in refused: hospital has no beds', { hospital = tostring(hospital.name) }) end
+        if Config.Debug then
+            Kora.logging.warn(
+                'hospital.check_in_refused',
+                'Check-in refused: hospital has no beds',
+                { hospital = tostring(hospital.name) }
+            )
+        end
         return false, Kora.lang('error.no_beds')
     end
-    if Death.isDead(src) then return false, Kora.lang('error.dead_respawn') end
+    if Death.isDead(src) then
+        return false, Kora.lang('error.dead_respawn')
+    end
     if not isNear(src, hospital.checkIn or hospital.coords, Config.hospitalCare.interactionRange) then
         return false, Kora.lang('error.use_checkin')
     end
-    if Config.hospitalCare.requireInjury and not hasInjury(src) then return false, Kora.lang('error.no_care_needed') end
+    if Config.hospitalCare.requireInjury and not hasInjury(src) then
+        return false, Kora.lang('error.no_care_needed')
+    end
 
     local bedIndex = reserveLowestBed(src, hospital)
-    if not bedIndex then return false, Kora.lang('error.no_beds_available') end
+    if not bedIndex then
+        return false, Kora.lang('error.no_beds_available')
+    end
 
     local now = GetGameTimer()
     local session = {
@@ -117,10 +149,14 @@ end
 ---@return boolean, string|nil
 function Hospital.completeBedCare(src, token)
     local session = sessions[src]
-    if not session or type(token) ~= 'string' or session.token ~= token then return false, Kora.lang('error.invalid_care_session') end
+    if not session or type(token) ~= 'string' or session.token ~= token then
+        return false, Kora.lang('error.invalid_care_session')
+    end
 
     local now = GetGameTimer()
-    if now < session.readyAt then return false, Kora.lang('error.care_not_complete') end
+    if now < session.readyAt then
+        return false, Kora.lang('error.care_not_complete')
+    end
     if now > session.expiresAt then
         releaseSession(src, 'expired')
         return false, Kora.lang('error.care_session_expired')
@@ -141,7 +177,9 @@ function Hospital.completeBedCare(src, token)
         return false, Kora.lang('error.remain_bed')
     end
 
-    if Death.isLaststand(src) then Death.reviveInField(src, 100, true) end
+    if Death.isLaststand(src) then
+        Death.reviveInField(src, 100, true)
+    end
     Death.clearAllWounds(src)
     local cost = Billing.charge(src, Config.billing.checkInCost, 'EMS check-in care')
 
@@ -155,8 +193,12 @@ end
 ---@return boolean
 function Hospital.leaveBed(src, token)
     local session = sessions[src]
-    if not session then return false end
-    if token ~= nil and token ~= session.token then return false end
+    if not session then
+        return false
+    end
+    if token ~= nil and token ~= session.token then
+        return false
+    end
     return releaseSession(src, 'left-bed')
 end
 
@@ -183,8 +225,12 @@ AddEventHandler('playerDropped', function()
 end)
 
 AddEventHandler('onResourceStop', function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
-    for src in pairs(sessions) do releaseSession(src, 'resource-stop') end
+    if resourceName ~= GetCurrentResourceName() then
+        return
+    end
+    for src in pairs(sessions) do
+        releaseSession(src, 'resource-stop')
+    end
 end)
 
 CreateThread(function()
@@ -192,7 +238,9 @@ CreateThread(function()
         Wait(1000)
         local now = GetGameTimer()
         for src, session in pairs(sessions) do
-            if now > session.expiresAt then releaseSession(src, 'expired') end
+            if now > session.expiresAt then
+                releaseSession(src, 'expired')
+            end
         end
     end
 end)

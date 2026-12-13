@@ -1,6 +1,5 @@
 -- Downed (shared) -- pure helpers for the laststand / dead presentation. No
 -- natives, so .workspace/test/smoke/downed.lua runs them outside FiveM.
---
 -- GTA treats a player ped at or below 100 health as fatally injured. Setting a
 -- downed ped to a lower value (the old fixed 50, or 20% of max health = 40 on
 -- revive) kept it fatally injured: GTA's death camera ignored mouse look and the
@@ -38,9 +37,13 @@ end
 function Downed.boostedHealth(current, amount, max)
     amount = tonumber(amount) or 0
     current = tonumber(current) or 0
-    if amount <= 0 or current <= Downed.FATAL_HEALTH then return nil end
+    if amount <= 0 or current <= Downed.FATAL_HEALTH then
+        return nil
+    end
     local value = math.floor(math.min(current + amount, ceiling(max)))
-    if value <= current then return nil end
+    if value <= current then
+        return nil
+    end
     return value
 end
 
@@ -60,8 +63,12 @@ end
 ---@param death table Config.death
 ---@return boolean
 function Downed.cameraFree(death)
-    if type(death) ~= 'table' then return true end
-    if death.allowCameraMovement == false then return false end
+    if type(death) ~= 'table' then
+        return true
+    end
+    if death.allowCameraMovement == false then
+        return false
+    end
     return death.cameraMode ~= 'fixed'
 end
 
@@ -74,9 +81,13 @@ end
 ---@param standOffset? number Ped origin height above ground (default 1.0).
 ---@return number
 function Downed.groundedZ(z, groundZ, standOffset)
-    if type(groundZ) ~= 'number' then return z end
+    if type(groundZ) ~= 'number' then
+        return z
+    end
     local minimum = groundZ + (tonumber(standOffset) or 1.0)
-    if z < minimum then return minimum end
+    if z < minimum then
+        return minimum
+    end
     return z
 end
 
@@ -86,7 +97,9 @@ end
 ---@return number fraction 0..1
 function Downed.holdProgress(heldMs, needMs)
     needMs = tonumber(needMs) or 0
-    if needMs <= 0 then return true, 1 end
+    if needMs <= 0 then
+        return true, 1
+    end
     local fraction = math.min(math.max((tonumber(heldMs) or 0) / needMs, 0), 1)
     return fraction >= 1, fraction
 end

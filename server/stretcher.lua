@@ -20,7 +20,9 @@ local stretcherByPatient = {} -- patientSrc -> stretcherNetworkId
 ---@return integer|nil
 local function networkId(value)
     value = tonumber(value)
-    if not value or value < 1 or value % 1 ~= 0 then return nil end
+    if not value or value < 1 or value % 1 ~= 0 then
+        return nil
+    end
     return value
 end
 
@@ -36,11 +38,17 @@ end
 ---@param range number
 ---@return boolean
 local function isNearEntity(src, entity, range)
-    if not Core:getPlayerData(src) or not entity or entity == 0 or not DoesEntityExist(entity) then return false end
-    if GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then return false end
+    if not Core:getPlayerData(src) or not entity or entity == 0 or not DoesEntityExist(entity) then
+        return false
+    end
+    if GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then
+        return false
+    end
 
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     return #(GetEntityCoords(ped) - GetEntityCoords(entity)) <= range
 end
 
@@ -49,8 +57,12 @@ end
 ---@return integer|nil
 local function resolveNetworkEntity(networkIdValue, expectedType)
     local entity = NetworkGetEntityFromNetworkId(networkIdValue)
-    if not entity or entity == 0 or not DoesEntityExist(entity) then return nil end
-    if GetEntityType(entity) ~= expectedType then return nil end
+    if not entity or entity == 0 or not DoesEntityExist(entity) then
+        return nil
+    end
+    if GetEntityType(entity) ~= expectedType then
+        return nil
+    end
     return entity
 end
 
@@ -60,14 +72,17 @@ end
 ---@return integer|nil vehicle
 local function resolveDutyVehicle(vehicleNetworkId)
     local dutyRecord = Duty.vehicleRecord(vehicleNetworkId)
-    if not dutyRecord then return nil, nil, nil end
+    if not dutyRecord then
+        return nil, nil, nil
+    end
 
     local vehicleDef = Config.dutyVehicles[dutyRecord.vehicleIndex]
-    if not vehicleDef or not vehicleDef.stretcher then return nil, nil, nil end
+    if not vehicleDef or not vehicleDef.stretcher then
+        return nil, nil, nil
+    end
 
     local vehicle = resolveNetworkEntity(vehicleNetworkId, 2)
-    if not vehicle or GetEntityModel(vehicle) ~= dutyRecord.model
-        or dutyRecord.model ~= joaat(vehicleDef.model) then
+    if not vehicle or GetEntityModel(vehicle) ~= dutyRecord.model or dutyRecord.model ~= joaat(vehicleDef.model) then
         return nil, nil, nil
     end
 
@@ -101,8 +116,12 @@ end
 
 ---@param record table
 local function clearOperator(record)
-    if not record.operator then return end
-    if stretcherByOperator[record.operator] == record.networkId then stretcherByOperator[record.operator] = nil end
+    if not record.operator then
+        return
+    end
+    if stretcherByOperator[record.operator] == record.networkId then
+        stretcherByOperator[record.operator] = nil
+    end
     record.operator = nil
     record.operatorHeartbeatAt = nil
 end
@@ -111,8 +130,12 @@ end
 ---@param reason? string
 local function clearPatient(record, reason)
     local patient = record.patient
-    if not patient then return end
-    if stretcherByPatient[patient] == record.networkId then stretcherByPatient[patient] = nil end
+    if not patient then
+        return
+    end
+    if stretcherByPatient[patient] == record.networkId then
+        stretcherByPatient[patient] = nil
+    end
     record.patient = nil
     TriggerClientEvent('kora_ambulance:client:stretcherPatientReleased', patient, reason or 'released')
 end
@@ -132,13 +155,17 @@ local function removePhysical(record, reason)
     end
 
     TriggerClientEvent('kora_ambulance:client:stretcherStateChanged', -1, removedSnapshot)
-    if record.entity and DoesEntityExist(record.entity) then DeleteEntity(record.entity) end
+    if record.entity and DoesEntityExist(record.entity) then
+        DeleteEntity(record.entity)
+    end
 end
 
 ---@param record table
 ---@return integer|nil
 local function actionEntity(record)
-    if record.mode == 'vehicle' then return resolveNetworkEntity(record.vehicleNetworkId, 2) end
+    if record.mode == 'vehicle' then
+        return resolveNetworkEntity(record.vehicleNetworkId, 2)
+    end
     return record.entity
 end
 
@@ -149,8 +176,12 @@ end
 local function validateStretcher(src, stretcherNetworkId)
     stretcherNetworkId = networkId(stretcherNetworkId)
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
-    if not record then return nil, Kora.lang('error.stretcher_unknown') end
-    if not isOnDutyEMS(src) then return nil, Kora.lang('error.not_on_duty') end
+    if not record then
+        return nil, Kora.lang('error.stretcher_unknown')
+    end
+    if not isOnDutyEMS(src) then
+        return nil, Kora.lang('error.not_on_duty')
+    end
 
     local entity = resolveNetworkEntity(record.networkId, 3)
     if not entity or entity ~= record.entity or GetEntityModel(entity) ~= joaat(Config.transport.model) then
@@ -185,9 +216,15 @@ end
 ---@return boolean eligible
 ---@return string|nil reason
 function Stretcher.canPickup(targetState, targetAlreadyMoved, medicAlreadyMoving)
-    if targetState == 'alive' then return false, Kora.lang('error.not_down') end
-    if targetAlreadyMoved then return false, Kora.lang('error.someone_moving_patient') end
-    if medicAlreadyMoving then return false, Kora.lang('error.moving_patient') end
+    if targetState == 'alive' then
+        return false, Kora.lang('error.not_down')
+    end
+    if targetAlreadyMoved then
+        return false, Kora.lang('error.someone_moving_patient')
+    end
+    if medicAlreadyMoving then
+        return false, Kora.lang('error.moving_patient')
+    end
     return true, nil
 end
 
@@ -224,7 +261,9 @@ end
 
 local function releaseCarry(medicSrc, silent)
     local targetSrc = targetOf[medicSrc]
-    if not targetSrc then return end
+    if not targetSrc then
+        return
+    end
 
     targetOf[medicSrc] = nil
     draggerOf[targetSrc] = nil
@@ -242,13 +281,23 @@ end
 ---@return string|nil reason
 function Stretcher.deploy(src, vehicleNetworkId)
     vehicleNetworkId = networkId(vehicleNetworkId)
-    if not vehicleNetworkId then return nil, Kora.lang('error.invalid_vehicle') end
-    if not isOnDutyEMS(src) then return nil, Kora.lang('error.not_on_duty') end
-    if stretcherByVehicle[vehicleNetworkId] then return nil, Kora.lang('error.stretcher_deployed_already') end
+    if not vehicleNetworkId then
+        return nil, Kora.lang('error.invalid_vehicle')
+    end
+    if not isOnDutyEMS(src) then
+        return nil, Kora.lang('error.not_on_duty')
+    end
+    if stretcherByVehicle[vehicleNetworkId] then
+        return nil, Kora.lang('error.stretcher_deployed_already')
+    end
 
     local _, vehicleDef, vehicle = resolveDutyVehicle(vehicleNetworkId)
-    if not vehicle then return nil, Kora.lang('error.not_stretcher_vehicle') end
-    if not isNearEntity(src, vehicle, Config.transport.interactionRange) then return nil, Kora.lang('error.vehicle_near') end
+    if not vehicle then
+        return nil, Kora.lang('error.not_stretcher_vehicle')
+    end
+    if not isNearEntity(src, vehicle, Config.transport.interactionRange) then
+        return nil, Kora.lang('error.vehicle_near')
+    end
 
     local offset = vehicleDef.stretcher.offset
     local origin, rotation = GetEntityCoords(vehicle), GetEntityRotation(vehicle)
@@ -262,10 +311,14 @@ function Stretcher.deploy(src, vehicleNetworkId)
         origin.z - offset.x * cx * sy + offset.y * sx + offset.z * cx * cy
     )
     local entity = CreateObjectNoOffset(joaat(Config.transport.model), coords.x, coords.y, coords.z, true, true, false)
-    if not entity or entity == 0 or not DoesEntityExist(entity) then return nil, Kora.lang('error.stretcher_deploy') end
+    if not entity or entity == 0 or not DoesEntityExist(entity) then
+        return nil, Kora.lang('error.stretcher_deploy')
+    end
 
     SetEntityRoutingBucket(entity, GetPlayerRoutingBucket(src))
-    if GetEntityHeading and SetEntityHeading then SetEntityHeading(entity, GetEntityHeading(vehicle)) end
+    if GetEntityHeading and SetEntityHeading then
+        SetEntityHeading(entity, GetEntityHeading(vehicle))
+    end
     FreezeEntityPosition(entity, true)
 
     local stretcherNetworkId = NetworkGetNetworkIdFromEntity(entity)
@@ -291,13 +344,21 @@ end
 ---@return boolean
 ---@return string|nil
 function Stretcher.beginPush(src, stretcherNetworkId)
-    if stretcherByOperator[src] or targetOf[src] then return false, Kora.lang('error.moving_patient') end
+    if stretcherByOperator[src] or targetOf[src] then
+        return false, Kora.lang('error.moving_patient')
+    end
     local record, reason = validateStretcher(src, stretcherNetworkId)
-    if not record then return false, reason end
-    if record.operator then return false, Kora.lang('error.another_medic') end
+    if not record then
+        return false, reason
+    end
+    if record.operator then
+        return false, Kora.lang('error.another_medic')
+    end
 
     local nextMode = Stretcher.transition(record.mode, 'push')
-    if not nextMode then return false, Kora.lang('error.unstow_before_move') end
+    if not nextMode then
+        return false, Kora.lang('error.unstow_before_move')
+    end
 
     FreezeEntityPosition(record.entity, false)
     record.mode = nextMode
@@ -315,10 +376,14 @@ end
 function Stretcher.stopPush(src, stretcherNetworkId)
     stretcherNetworkId = networkId(stretcherNetworkId)
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
-    if not record or record.operator ~= src then return false, Kora.lang('error.not_moving') end
+    if not record or record.operator ~= src then
+        return false, Kora.lang('error.not_moving')
+    end
 
     local nextMode = Stretcher.transition(record.mode, 'release')
-    if not nextMode then return false, Kora.lang('error.release_stretcher') end
+    if not nextMode then
+        return false, Kora.lang('error.release_stretcher')
+    end
 
     clearOperator(record)
     record.mode = nextMode
@@ -334,20 +399,37 @@ end
 ---@return string|nil
 function Stretcher.loadPatient(src, stretcherNetworkId, targetSrc)
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc % 1 ~= 0 or targetSrc == src then return false, Kora.lang('error.invalid_patient') end
+    if not targetSrc or targetSrc % 1 ~= 0 or targetSrc == src then
+        return false, Kora.lang('error.invalid_patient')
+    end
 
     local record, reason = validateStretcher(src, stretcherNetworkId)
-    if not record then return false, reason end
-    if record.mode == 'vehicle' then return false, Kora.lang('error.unstow_before_load') end
-    if record.operator and record.operator ~= src then return false, Kora.lang('error.stretcher_other_medic') end
-    if record.patient then return false, Kora.lang('error.stretcher_occupied') end
-    if not Core:getPlayerData(targetSrc) then return false, Kora.lang('error.patient_unavailable') end
-    if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then return false, Kora.lang('error.patient_unavailable') end
+    if not record then
+        return false, reason
+    end
+    if record.mode == 'vehicle' then
+        return false, Kora.lang('error.unstow_before_load')
+    end
+    if record.operator and record.operator ~= src then
+        return false, Kora.lang('error.stretcher_other_medic')
+    end
+    if record.patient then
+        return false, Kora.lang('error.stretcher_occupied')
+    end
+    if not Core:getPlayerData(targetSrc) then
+        return false, Kora.lang('error.patient_unavailable')
+    end
+    if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then
+        return false, Kora.lang('error.patient_unavailable')
+    end
 
     local targetPed = GetPlayerPed(targetSrc)
-    if not targetPed or targetPed == 0
+    if
+        not targetPed
+        or targetPed == 0
         or not isNearEntity(src, targetPed, Config.transport.interactionRange)
-        or #(GetEntityCoords(targetPed) - GetEntityCoords(actionEntity(record))) > Config.transport.interactionRange then
+        or #(GetEntityCoords(targetPed) - GetEntityCoords(actionEntity(record))) > Config.transport.interactionRange
+    then
         return false, Kora.lang('error.patient_closer')
     end
 
@@ -356,7 +438,9 @@ function Stretcher.loadPatient(src, stretcherNetworkId, targetSrc)
         draggerOf[targetSrc] ~= nil or stretcherByPatient[targetSrc] ~= nil,
         targetOf[src] ~= nil
     )
-    if not eligible then return false, eligibilityReason end
+    if not eligible then
+        return false, eligibilityReason
+    end
 
     record.patient = targetSrc
     stretcherByPatient[targetSrc] = record.networkId
@@ -371,10 +455,18 @@ end
 ---@return string|nil
 function Stretcher.unloadPatient(src, stretcherNetworkId)
     local record, reason = validateStretcher(src, stretcherNetworkId)
-    if not record then return false, reason end
-    if record.mode == 'vehicle' then return false, Kora.lang('error.unstow_before_unload') end
-    if record.operator and record.operator ~= src then return false, Kora.lang('error.stretcher_other_medic') end
-    if not record.patient then return false, Kora.lang('error.stretcher_empty') end
+    if not record then
+        return false, reason
+    end
+    if record.mode == 'vehicle' then
+        return false, Kora.lang('error.unstow_before_unload')
+    end
+    if record.operator and record.operator ~= src then
+        return false, Kora.lang('error.stretcher_other_medic')
+    end
+    if not record.patient then
+        return false, Kora.lang('error.stretcher_empty')
+    end
 
     clearPatient(record, 'unloaded')
     publish(record)
@@ -389,16 +481,28 @@ end
 function Stretcher.stow(src, stretcherNetworkId, vehicleNetworkId)
     vehicleNetworkId = networkId(vehicleNetworkId)
     local record, reason = validateStretcher(src, stretcherNetworkId)
-    if not record then return false, reason end
-    if record.vehicleNetworkId ~= vehicleNetworkId then return false, Kora.lang('error.stretcher_other_vehicle') end
-    if record.operator and record.operator ~= src then return false, Kora.lang('error.stretcher_other_medic') end
+    if not record then
+        return false, reason
+    end
+    if record.vehicleNetworkId ~= vehicleNetworkId then
+        return false, Kora.lang('error.stretcher_other_vehicle')
+    end
+    if record.operator and record.operator ~= src then
+        return false, Kora.lang('error.stretcher_other_medic')
+    end
 
     local _, _, vehicle = resolveDutyVehicle(vehicleNetworkId)
-    if not vehicle then return false, Kora.lang('error.duty_vehicle_unavailable') end
-    if not isNearEntity(src, vehicle, Config.transport.interactionRange) then return false, Kora.lang('error.vehicle_near') end
+    if not vehicle then
+        return false, Kora.lang('error.duty_vehicle_unavailable')
+    end
+    if not isNearEntity(src, vehicle, Config.transport.interactionRange) then
+        return false, Kora.lang('error.vehicle_near')
+    end
 
     local nextMode = Stretcher.transition(record.mode, 'stow')
-    if not nextMode then return false, Kora.lang('error.stretcher_stowed') end
+    if not nextMode then
+        return false, Kora.lang('error.stretcher_stowed')
+    end
 
     clearOperator(record)
     record.mode = nextMode
@@ -413,12 +517,18 @@ end
 ---@return string|nil
 function Stretcher.unstow(src, vehicleNetworkId)
     vehicleNetworkId = networkId(vehicleNetworkId)
-    if not vehicleNetworkId then return false, Kora.lang('error.invalid_vehicle') end
-    if not isOnDutyEMS(src) then return false, Kora.lang('error.not_on_duty') end
+    if not vehicleNetworkId then
+        return false, Kora.lang('error.invalid_vehicle')
+    end
+    if not isOnDutyEMS(src) then
+        return false, Kora.lang('error.not_on_duty')
+    end
 
     local stretcherNetworkId = stretcherByVehicle[vehicleNetworkId]
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
-    if not record then return false, Kora.lang('error.no_stretcher') end
+    if not record then
+        return false, Kora.lang('error.no_stretcher')
+    end
 
     local _, _, vehicle = resolveDutyVehicle(vehicleNetworkId)
     if not vehicle or not isNearEntity(src, vehicle, Config.transport.interactionRange) then
@@ -426,7 +536,9 @@ function Stretcher.unstow(src, vehicleNetworkId)
     end
 
     local nextMode = Stretcher.transition(record.mode, 'unstow')
-    if not nextMode then return false, Kora.lang('error.stretcher_out') end
+    if not nextMode then
+        return false, Kora.lang('error.stretcher_out')
+    end
 
     record.mode = nextMode
     FreezeEntityPosition(record.entity, true)
@@ -439,7 +551,9 @@ end
 function Stretcher.removeForVehicle(vehicleNetworkId, reason)
     local stretcherNetworkId = stretcherByVehicle[vehicleNetworkId]
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
-    if record then removePhysical(record, reason or 'vehicle removed') end
+    if record then
+        removePhysical(record, reason or 'vehicle removed')
+    end
 end
 
 Kora.callback.register('kora_ambulance:server:stretcherDeployRequested', function(src, vehicleNetworkId)
@@ -449,7 +563,9 @@ end, { rateLimit = { max = 3, window = 10000 } })
 local function registerAction(name, action)
     Kora.events.register(name, function(src, ...)
         local ok, reason = action(src, ...)
-        if not ok and reason then notifyFailure(src, reason) end
+        if not ok and reason then
+            notifyFailure(src, reason)
+        end
     end)
 end
 
@@ -463,7 +579,9 @@ registerAction('kora_ambulance:server:stretcherUnstowed', Stretcher.unstow)
 Kora.events.register('kora_ambulance:server:stretcherHeartbeatReceived', function(src, stretcherNetworkId)
     stretcherNetworkId = networkId(stretcherNetworkId)
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
-    if not record or record.operator ~= src or record.mode ~= 'pushed' then return end
+    if not record or record.operator ~= src or record.mode ~= 'pushed' then
+        return
+    end
     if not isOnDutyEMS(src) or not isNearEntity(src, record.entity, Config.transport.interactionRange * 2.0) then
         Stretcher.stopPush(src, stretcherNetworkId)
         return
@@ -474,13 +592,26 @@ end)
 -- Emergency carry remains available when a physical stretcher is impractical.
 Kora.events.register('kora_ambulance:server:stretcherPickup', function(src, targetSrc)
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc % 1 ~= 0 or targetSrc == src then return end
-    if not isOnDutyEMS(src) or not Core:getPlayerData(targetSrc) then return end
-    if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then return end
+    if not targetSrc or targetSrc % 1 ~= 0 or targetSrc == src then
+        return
+    end
+    if not isOnDutyEMS(src) or not Core:getPlayerData(targetSrc) then
+        return
+    end
+    if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then
+        return
+    end
 
     local ped, targetPed = GetPlayerPed(src), GetPlayerPed(targetSrc)
-    if not ped or ped == 0 or not targetPed or targetPed == 0
-        or #(GetEntityCoords(ped) - GetEntityCoords(targetPed)) > Config.death.reviveRange then return end
+    if
+        not ped
+        or ped == 0
+        or not targetPed
+        or targetPed == 0
+        or #(GetEntityCoords(ped) - GetEntityCoords(targetPed)) > Config.death.reviveRange
+    then
+        return
+    end
 
     local eligible, reason = Stretcher.canPickup(
         Death.getState(targetSrc),
@@ -505,13 +636,18 @@ end)
 
 Kora.events.register('kora_ambulance:server:stretcherHeartbeat', function(src)
     local targetSrc = targetOf[src]
-    if not targetSrc then return end
+    if not targetSrc then
+        return
+    end
     local now = GetGameTimer()
     local ped, targetPed = GetPlayerPed(src), GetPlayerPed(targetSrc)
     local invalid = not isOnDutyEMS(src)
         or not Core:getPlayerData(targetSrc)
         or GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc)
-        or not ped or ped == 0 or not targetPed or targetPed == 0
+        or not ped
+        or ped == 0
+        or not targetPed
+        or targetPed == 0
         or #(GetEntityCoords(ped) - GetEntityCoords(targetPed)) > Config.death.reviveRange * 2.0
     if invalid then
         releaseCarry(src, false)
@@ -519,13 +655,17 @@ Kora.events.register('kora_ambulance:server:stretcherHeartbeat', function(src)
     end
 
     local previous = carryHeartbeatAt[src]
-    if previous and now - previous < 500 then return end
+    if previous and now - previous < 500 then
+        return
+    end
     carryHeartbeatAt[src] = now
 end)
 
 local function releasePatient(src, reason)
     local medicSrc = draggerOf[src]
-    if medicSrc then releaseCarry(medicSrc, false) end
+    if medicSrc then
+        releaseCarry(medicSrc, false)
+    end
 
     local stretcherNetworkId = stretcherByPatient[src]
     local record = stretcherNetworkId and stretchers[stretcherNetworkId]
@@ -551,11 +691,16 @@ function Stretcher.sweep(now)
         local invalid = not isOnDutyEMS(medicSrc)
             or not Core:getPlayerData(patientSrc)
             or GetPlayerRoutingBucket(medicSrc) ~= GetPlayerRoutingBucket(patientSrc)
-            or not medicPed or medicPed == 0 or not patientPed or patientPed == 0
+            or not medicPed
+            or medicPed == 0
+            or not patientPed
+            or patientPed == 0
             or Death.getState(patientSrc) == 'alive'
             or #(GetEntityCoords(medicPed) - GetEntityCoords(patientPed)) > Config.death.reviveRange * 2.0
             or now - (carryHeartbeatAt[medicSrc] or 0) > Config.transport.heartbeatTtl
-        if invalid then releaseCarry(medicSrc, false) end
+        if invalid then
+            releaseCarry(medicSrc, false)
+        end
     end
 
     for _, record in pairs(stretchers) do
@@ -564,9 +709,14 @@ function Stretcher.sweep(now)
         if not vehicle or not entity then
             removePhysical(record, 'transport entity lost')
         else
-            if record.operator and (not isOnDutyEMS(record.operator)
-                or not isNearEntity(record.operator, record.entity, Config.transport.interactionRange * 2.0)
-                or now - (record.operatorHeartbeatAt or 0) > Config.transport.heartbeatTtl) then
+            if
+                record.operator
+                and (
+                    not isOnDutyEMS(record.operator)
+                    or not isNearEntity(record.operator, record.entity, Config.transport.interactionRange * 2.0)
+                    or now - (record.operatorHeartbeatAt or 0) > Config.transport.heartbeatTtl
+                )
+            then
                 clearOperator(record)
                 record.mode = 'world'
                 FreezeEntityPosition(record.entity, true)
@@ -574,13 +724,19 @@ function Stretcher.sweep(now)
             end
 
             local patientPed = record.patient and GetPlayerPed(record.patient)
-            local patientInvalid = record.patient and (not Core:getPlayerData(record.patient)
-                or Death.getState(record.patient) == 'alive'
-                or not patientPed or patientPed == 0
-                or GetPlayerRoutingBucket(record.patient) ~= GetEntityRoutingBucket(record.entity)
-                or (record.mode ~= 'vehicle'
-                    and #(GetEntityCoords(patientPed) - GetEntityCoords(record.entity))
-                        > Config.transport.interactionRange * 3.0))
+            local patientInvalid = record.patient
+                and (
+                    not Core:getPlayerData(record.patient)
+                    or Death.getState(record.patient) == 'alive'
+                    or not patientPed
+                    or patientPed == 0
+                    or GetPlayerRoutingBucket(record.patient) ~= GetEntityRoutingBucket(record.entity)
+                    or (
+                        record.mode ~= 'vehicle'
+                        and #(GetEntityCoords(patientPed) - GetEntityCoords(record.entity))
+                            > Config.transport.interactionRange * 3.0
+                    )
+                )
             if patientInvalid then
                 clearPatient(record, 'patient unavailable')
                 publish(record)
@@ -604,7 +760,9 @@ AddEventHandler('playerDropped', function()
     releaseCarry(src, false)
 
     local medicSrc = draggerOf[src]
-    if medicSrc then releaseCarry(medicSrc, false) end
+    if medicSrc then
+        releaseCarry(medicSrc, false)
+    end
 
     local stretcherNetworkId = stretcherByOperator[src]
     local operated = stretcherNetworkId and stretchers[stretcherNetworkId]
@@ -619,6 +777,10 @@ AddEventHandler('playerDropped', function()
 end)
 
 AddEventHandler('onResourceStop', function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
-    for _, record in pairs(stretchers) do removePhysical(record, 'resource stopped') end
+    if resourceName ~= GetCurrentResourceName() then
+        return
+    end
+    for _, record in pairs(stretchers) do
+        removePhysical(record, 'resource stopped')
+    end
 end)

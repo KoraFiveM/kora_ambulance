@@ -33,7 +33,9 @@ end
 ---@param lastHealAt integer|nil
 ---@return boolean eligible False if still within Config.doctors.docCooldown of the last AI heal on this player.
 function Doctors.cooldownElapsed(now, lastHealAt)
-    if not lastHealAt then return true end
+    if not lastHealAt then
+        return true
+    end
     return (now - lastHealAt) >= math.floor(Config.doctors.docCooldown / 1000)
 end
 
@@ -51,16 +53,27 @@ end
 ---@param src integer
 ---@return boolean healed
 function Doctors.trySelfHeal(src)
-    if Config.doctors.selfHealEnabled ~= true then return false end -- off by default; nil counts as off
-    if not Death.isLaststand(src) then return false end
-    if Death.laststandElapsed(src) < math.floor(Config.doctors.selfHealDelay / 1000) then return false end
+    if Config.doctors.selfHealEnabled ~= true then
+        return false
+    end -- off by default; nil counts as off
+    if not Death.isLaststand(src) then
+        return false
+    end
+    if Death.laststandElapsed(src) < math.floor(Config.doctors.selfHealDelay / 1000) then
+        return false
+    end
 
     local now = os.time()
-    if not Doctors.cooldownElapsed(now, lastSelfHealAt[src]) then return false end
+    if not Doctors.cooldownElapsed(now, lastSelfHealAt[src]) then
+        return false
+    end
 
     lastSelfHealAt[src] = now
     Death.reviveInField(src, Config.death.minimumRevive)
-    Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('ui.no_medics_self_stabilise'), type = 'info' })
+    Kora.bridge.sendNotify(
+        src,
+        { title = Kora.lang('title.ems'), message = Kora.lang('ui.no_medics_self_stabilise'), type = 'info' }
+    )
 
     return true
 end
@@ -70,7 +83,9 @@ CreateThread(function()
         Wait(10000)
         if Doctors.shouldSelfHeal(Doctors.onDutyCount()) then
             for _, src in ipairs(Core:getPlayers()) do
-                if Death.isLaststand(src) then Doctors.trySelfHeal(src) end
+                if Death.isLaststand(src) then
+                    Doctors.trySelfHeal(src)
+                end
             end
         end
     end

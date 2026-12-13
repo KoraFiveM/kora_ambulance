@@ -13,7 +13,7 @@ return {
         treatment = 'Patiëntbehandeling',
         house_call = 'Huisbezoek',
         house_calls = 'Openstaande huisbezoeken',
-        status = 'Status'
+        status = 'Status',
     },
     ui = {
         alert_ems = '[%s] Ambulancedienst alarmeren',
