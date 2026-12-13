@@ -51,17 +51,14 @@ local function treatWound(src, maxTier)
     end
 
     Death.clearWound(src, bodyPart)
-    Kora.bridge.sendNotify(
-        src,
-        {
-            title = Kora.lang('title.first_aid'),
-            message = Kora.lang(
-                'success.treated_wound',
-                Wounds.bodyPartDef(bodyPart) and Wounds.bodyPartDef(bodyPart).label or bodyPart
-            ),
-            type = 'success',
-        }
-    )
+    Kora.bridge.sendNotify(src, {
+        title = Kora.lang('title.first_aid'),
+        message = Kora.lang(
+            'success.treated_wound',
+            Wounds.bodyPartDef(bodyPart) and Wounds.bodyPartDef(bodyPart).label or bodyPart
+        ),
+        type = 'success',
+    })
     return true
 end
 
