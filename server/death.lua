@@ -35,38 +35,54 @@ local VALID_TRANSITIONS = {
 function Death.transition(state, event)
     local row = VALID_TRANSITIONS[state]
     local nextState = row and row[event]
-    if not nextState then return state, false end
+    if not nextState then
+        return state, false
+    end
     return nextState, true
 end
 
 ---@param src integer
 ---@return "alive"|"laststand"|"dead"
 function Death.getState(src)
-    if Core:getMetaData(src, 'isdead') == true then return 'dead' end
-    if Core:getMetaData(src, 'inlaststand') == true then return 'laststand' end
+    if Core:getMetaData(src, 'isdead') == true then
+        return 'dead'
+    end
+    if Core:getMetaData(src, 'inlaststand') == true then
+        return 'laststand'
+    end
     return 'alive'
 end
 
 ---@param src integer
 ---@return boolean
-function Death.isDead(src) return Death.getState(src) == 'dead' end
+function Death.isDead(src)
+    return Death.getState(src) == 'dead'
+end
 
 ---@param src integer
 ---@return boolean
-function Death.isLaststand(src) return Death.getState(src) == 'laststand' end
+function Death.isLaststand(src)
+    return Death.getState(src) == 'laststand'
+end
 
 ---@param src integer
 ---@return boolean
-function Death.isAlive(src) return Death.getState(src) == 'alive' end
+function Death.isAlive(src)
+    return Death.getState(src) == 'alive'
+end
 
 local function copyWounds(src)
     local copy = {}
-    for bodyPart, tier in pairs(woundData[src] or {}) do copy[bodyPart] = tier end
+    for bodyPart, tier in pairs(woundData[src] or {}) do
+        copy[bodyPart] = tier
+    end
     return copy
 end
 
 local function persistMedical(src)
-    if not Core:getPlayerData(src) then return end
+    if not Core:getPlayerData(src) then
+        return
+    end
     Core:setMetaData(src, 'kora_ambulanceMedical', {
         version = MEDICAL_VERSION,
         wounds = copyWounds(src),
@@ -78,9 +94,13 @@ end
 
 local function publishDownState(src, state)
     local player = Player(src)
-    if not player or not player.state then return end
+    if not player or not player.state then
+        return
+    end
     local value = state
-    if state == 'alive' then value = false end
+    if state == 'alive' then
+        value = false
+    end
     player.state:set('emsDown', value, true)
 end
 
@@ -140,14 +160,22 @@ end
 ---@param tier integer
 ---@return boolean changed
 function Death.recordWound(src, bodyPart, tier)
-    if type(bodyPart) ~= 'string' or not Wounds.bodyPartDef(bodyPart) then return false end
-    if type(tier) ~= 'number' or tier ~= tier then return false end
+    if type(bodyPart) ~= 'string' or not Wounds.bodyPartDef(bodyPart) then
+        return false
+    end
+    if type(tier) ~= 'number' or tier ~= tier then
+        return false
+    end
     tier = math.floor(tier)
-    if tier < 1 or tier > Wounds.MAX_TIER then return false end
+    if tier < 1 or tier > Wounds.MAX_TIER then
+        return false
+    end
 
     local bucket = Death.getWoundData(src)
     local existing = bucket[bodyPart]
-    if existing and existing >= tier then return false end
+    if existing and existing >= tier then
+        return false
+    end
     bucket[bodyPart] = tier
     bleedStopped[src] = nil -- a new or worse wound bleeds, whatever an earlier revive stopped
     Death._syncStatus(src)
@@ -160,7 +188,9 @@ end
 ---@return boolean changed
 function Death.clearWound(src, bodyPart)
     local bucket = Death.getWoundData(src)
-    if bucket[bodyPart] == nil then return false end
+    if bucket[bodyPart] == nil then
+        return false
+    end
     bucket[bodyPart] = nil
     Death._syncStatus(src)
     persistMedical(src)
@@ -178,7 +208,9 @@ function Death.clearAllWounds(src)
     Kora.status.remove(src, 'bleeding')
     Kora.status.remove(src, 'limping')
     pushStatus(src)
-    if hadWounds or hadStoppedBleed then persistMedical(src) end
+    if hadWounds or hadStoppedBleed then
+        persistMedical(src)
+    end
     return hadWounds
 end
 
@@ -188,7 +220,9 @@ end
 ---@param src integer
 ---@return boolean changed
 function Death.stopBleeding(src)
-    if bleedStopped[src] or not Wounds.isBleeding(Death.getWoundData(src)) then return false end
+    if bleedStopped[src] or not Wounds.isBleeding(Death.getWoundData(src)) then
+        return false
+    end
     bleedStopped[src] = true
     Death._syncStatus(src)
     persistMedical(src)
@@ -200,7 +234,9 @@ end
 ---@return boolean
 function Death.enterLaststand(src, cause)
     local newState, changed = Death.transition(Death.getState(src), 'died')
-    if not changed or newState ~= 'laststand' then return false end
+    if not changed or newState ~= 'laststand' then
+        return false
+    end
 
     Core:setMetaData(src, 'inlaststand', true)
     Core:setMetaData(src, 'isdead', false)
@@ -225,8 +261,12 @@ function Death.markDead(src, effectiveDeadAt)
         newState, changed = Death.transition('laststand', 'died')
         state = 'laststand'
     end
-    if state == 'laststand' then newState, changed = Death.transition(state, 'bledOut') end
-    if not changed or newState ~= 'dead' then return false end
+    if state == 'laststand' then
+        newState, changed = Death.transition(state, 'bledOut')
+    end
+    if not changed or newState ~= 'dead' then
+        return false
+    end
 
     Core:setMetaData(src, 'isdead', true)
     Core:setMetaData(src, 'inlaststand', false)
@@ -252,9 +292,13 @@ end
 ---@return boolean
 function Death.reviveInField(src, healthPct, clearAll)
     local state = Death.getState(src)
-    if state ~= 'laststand' and state ~= 'dead' then return false end
+    if state ~= 'laststand' and state ~= 'dead' then
+        return false
+    end
     local _, changed = Death.transition(state, 'revived')
-    if not changed then return false end
+    if not changed then
+        return false
+    end
 
     Core:setMetaData(src, 'isdead', false)
     Core:setMetaData(src, 'inlaststand', false)
@@ -267,7 +311,9 @@ function Death.reviveInField(src, healthPct, clearAll)
     if clearAll or Config.revive.clearWounds then
         Death.clearAllWounds(src)
     elseif Config.revive.clearBleeding then
-        if not Death.stopBleeding(src) then Death._syncStatus(src) end
+        if not Death.stopBleeding(src) then
+            Death._syncStatus(src)
+        end
     else
         Death._syncStatus(src)
     end
@@ -283,8 +329,12 @@ end
 ---@param src integer
 ---@return boolean
 function Death.fullRevive(src)
-    if not Core:getPlayerData(src) then return false end
-    if Death.getState(src) ~= 'alive' then return Death.reviveInField(src, 100, true) end
+    if not Core:getPlayerData(src) then
+        return false
+    end
+    if Death.getState(src) ~= 'alive' then
+        return Death.reviveInField(src, 100, true)
+    end
 
     markHealed(src)
     laststandAt[src] = nil
@@ -307,7 +357,9 @@ end)
 ---@return integer seconds
 function Death.respawnWaitRemaining(src)
     local diedAt = deadAt[src]
-    if not diedAt then return 0 end
+    if not diedAt then
+        return 0
+    end
     return math.max(0, math.floor(Config.death.respawnTime / 1000) - (os.time() - diedAt))
 end
 
@@ -331,7 +383,9 @@ end
 ---@return integer minOnDuty The configured threshold.
 function Death.respawnBlocked(src)
     local block = Config.death.respawn.blockWhenMedics
-    if block.enabled ~= true then return false, block.minOnDuty end
+    if block.enabled ~= true then
+        return false, block.minOnDuty
+    end
     return Death.medicsOnDuty(src) >= block.minOnDuty, block.minOnDuty
 end
 
@@ -344,7 +398,9 @@ local sentBlock = {} -- src -> last minOnDuty|false pushed to the client
 function Death._syncRespawnBlock(src, force)
     local blocked, minOnDuty = Death.respawnBlocked(src)
     local value = blocked and minOnDuty or false
-    if not force and sentBlock[src] == value then return end
+    if not force and sentBlock[src] == value then
+        return
+    end
     sentBlock[src] = value
     TriggerClientEvent('kora_ambulance:client:respawnBlock', src, value)
 end
@@ -354,10 +410,14 @@ end
 ---@return boolean, string|nil
 function Death.respawnAtHospital(src, hospitalName)
     local state = Death.getState(src)
-    if state ~= 'dead' then return false, Kora.lang('error.not_dead') end
+    if state ~= 'dead' then
+        return false, Kora.lang('error.not_dead')
+    end
 
     local remaining = Death.respawnWaitRemaining(src)
-    if remaining > 0 then return false, Kora.lang('error.respawn_wait', remaining) end
+    if remaining > 0 then
+        return false, Kora.lang('error.respawn_wait', remaining)
+    end
 
     local blocked, minOnDuty = Death.respawnBlocked(src)
     if blocked then
@@ -366,13 +426,18 @@ function Death.respawnAtHospital(src, hospitalName)
 
     local hospital
     for _, candidate in ipairs(Config.hospitals) do
-        if candidate.name == hospitalName then hospital = candidate; break end
+        if candidate.name == hospitalName then
+            hospital = candidate
+            break
+        end
     end
     hospital = hospital or Config.hospitals[1]
 
     Billing.chargeForRespawn(src, Death.getWoundData(src))
     local _, changed = Death.transition(state, 'respawned')
-    if not changed then return false, Kora.lang('error.invalid_transition') end
+    if not changed then
+        return false, Kora.lang('error.invalid_transition')
+    end
 
     Core:setMetaData(src, 'isdead', false)
     Core:setMetaData(src, 'inlaststand', false)
@@ -387,7 +452,11 @@ function Death.respawnAtHospital(src, hospitalName)
     if Config.death.respawn.clearInventory then
         local cleared, reason = exports.kora_inventory:clearInventory(src, Config.death.respawn.keepItems)
         if not cleared then
-            Kora.logging.error('death.respawn_wipe_failed', 'Respawn inventory wipe failed', { playerId = src, error = tostring(reason) })
+            Kora.logging.error(
+                'death.respawn_wipe_failed',
+                'Respawn inventory wipe failed',
+                { playerId = src, error = tostring(reason) }
+            )
         end
     end
 
@@ -406,7 +475,9 @@ end
 ---@return integer seconds
 function Death.laststandElapsed(src)
     local startedAt = laststandAt[src]
-    if not startedAt then return 0 end
+    if not startedAt then
+        return 0
+    end
     return math.max(0, os.time() - startedAt)
 end
 
@@ -416,11 +487,19 @@ end
 
 local function sanitizeWounds(value)
     local clean = {}
-    if type(value) ~= 'table' then return clean end
+    if type(value) ~= 'table' then
+        return clean
+    end
     for bodyPart, tier in pairs(value) do
-        if type(bodyPart) == 'string' and Wounds.bodyPartDef(bodyPart)
-            and type(tier) == 'number' and tier == tier and tier % 1 == 0
-            and tier >= 1 and tier <= Wounds.MAX_TIER then
+        if
+            type(bodyPart) == 'string'
+            and Wounds.bodyPartDef(bodyPart)
+            and type(tier) == 'number'
+            and tier == tier
+            and tier % 1 == 0
+            and tier >= 1
+            and tier <= Wounds.MAX_TIER
+        then
             clean[bodyPart] = tier
         end
     end
@@ -428,14 +507,36 @@ local function sanitizeWounds(value)
 end
 
 local function medicalMatches(raw, clean)
-    if type(raw) ~= 'table' or raw.version ~= MEDICAL_VERSION then return false end
-    if raw.laststandAt ~= clean.laststandAt or raw.deadAt ~= clean.deadAt then return false end
-    if raw.bleedStopped ~= clean.bleedStopped then return false end
-    if type(raw.wounds) ~= 'table' then return false end
-    for bodyPart, tier in pairs(raw.wounds) do if clean.wounds[bodyPart] ~= tier then return false end end
-    for bodyPart, tier in pairs(clean.wounds) do if raw.wounds[bodyPart] ~= tier then return false end end
+    if type(raw) ~= 'table' or raw.version ~= MEDICAL_VERSION then
+        return false
+    end
+    if raw.laststandAt ~= clean.laststandAt or raw.deadAt ~= clean.deadAt then
+        return false
+    end
+    if raw.bleedStopped ~= clean.bleedStopped then
+        return false
+    end
+    if type(raw.wounds) ~= 'table' then
+        return false
+    end
+    for bodyPart, tier in pairs(raw.wounds) do
+        if clean.wounds[bodyPart] ~= tier then
+            return false
+        end
+    end
+    for bodyPart, tier in pairs(clean.wounds) do
+        if raw.wounds[bodyPart] ~= tier then
+            return false
+        end
+    end
     for key in pairs(raw) do
-        if key ~= 'version' and key ~= 'wounds' and key ~= 'bleedStopped' and key ~= 'laststandAt' and key ~= 'deadAt' then
+        if
+            key ~= 'version'
+            and key ~= 'wounds'
+            and key ~= 'bleedStopped'
+            and key ~= 'laststandAt'
+            and key ~= 'deadAt'
+        then
             return false
         end
     end
@@ -443,7 +544,9 @@ local function medicalMatches(raw, clean)
 end
 
 local function restorePlayer(src)
-    if not Core:getPlayerData(src) then return end
+    if not Core:getPlayerData(src) then
+        return
+    end
 
     local now = os.time()
     local raw = Core:getMetaData(src, 'kora_ambulanceMedical')
@@ -461,7 +564,9 @@ local function restorePlayer(src)
     local state = Death.getState(src)
     local expectedDead = state == 'dead'
     local expectedLaststand = state == 'laststand'
-    if Core:getMetaData(src, 'isdead') ~= expectedDead then Core:setMetaData(src, 'isdead', expectedDead) end
+    if Core:getMetaData(src, 'isdead') ~= expectedDead then
+        Core:setMetaData(src, 'isdead', expectedDead)
+    end
     if Core:getMetaData(src, 'inlaststand') ~= expectedLaststand then
         Core:setMetaData(src, 'inlaststand', expectedLaststand)
     end
@@ -490,7 +595,9 @@ local function restorePlayer(src)
         return
     end
 
-    if not medicalMatches(raw, clean) then persistMedical(src) end
+    if not medicalMatches(raw, clean) then
+        persistMedical(src)
+    end
     publishDownState(src, state)
 
     if state == 'laststand' then
@@ -503,11 +610,19 @@ local function restorePlayer(src)
 end
 
 Kora.callback.register('kora_ambulance:server:reportDeath', function(src, cause)
-    if not Core:getPlayerData(src) then return false end
-    if Death.isLaststand(src) then return true end
+    if not Core:getPlayerData(src) then
+        return false
+    end
+    if Death.isLaststand(src) then
+        return true
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 or GetEntityHealth(ped) > 0 then return false end
-    if type(cause) ~= 'string' then cause = 'died' end
+    if not ped or ped == 0 or GetEntityHealth(ped) > 0 then
+        return false
+    end
+    if type(cause) ~= 'string' then
+        cause = 'died'
+    end
     return Death.enterLaststand(src, cause:sub(1, 64))
 end, { rateLimit = { max = Config.death.reportRetryAttempts, window = 2000 } })
 
@@ -518,50 +633,90 @@ end
 local function resolveObservedBodyPart(payload)
     local mapped = Wounds.bodyPartFromBone(payload.bone)
     if mapped then
-        if payload.fallback ~= false then return nil end
+        if payload.fallback ~= false then
+            return nil
+        end
         return mapped
     end
-    if payload.fallback ~= true or type(payload.bodyPart) ~= 'string' then return nil end
-    if not Wounds.bodyPartDef(payload.bodyPart) then return nil end
+    if payload.fallback ~= true or type(payload.bodyPart) ~= 'string' then
+        return nil
+    end
+    if not Wounds.bodyPartDef(payload.bodyPart) then
+        return nil
+    end
     return payload.bodyPart
 end
 
 Kora.events.register('kora_ambulance:server:hitObserved', function(src, payload)
-    if not Core:getPlayerData(src) or not Death.isAlive(src) then return end
-    if type(payload) ~= 'table' then return end
-    if healGraceUntil[src] and GetGameTimer() < healGraceUntil[src] then return end
+    if not Core:getPlayerData(src) or not Death.isAlive(src) then
+        return
+    end
+    if type(payload) ~= 'table' then
+        return
+    end
+    if healGraceUntil[src] and GetGameTimer() < healGraceUntil[src] then
+        return
+    end
 
     local sequence = payload.sequence
-    if not isFinite(sequence) or sequence % 1 ~= 0 or sequence < 1 or sequence > MAX_SEQUENCE then return end
-    if not isFinite(payload.damage) or payload.damage < Config.injuries.minDamage
-        or payload.damage > Config.injuries.maxDamage then return end
-    if not isFinite(payload.healthAfter) or payload.healthAfter < 0 or payload.healthAfter > 10000 then return end
-    if payload.bone ~= false and payload.bone ~= nil
-        and (not isFinite(payload.bone) or payload.bone % 1 ~= 0 or payload.bone < 0 or payload.bone > 65535) then return end
+    if not isFinite(sequence) or sequence % 1 ~= 0 or sequence < 1 or sequence > MAX_SEQUENCE then
+        return
+    end
+    if
+        not isFinite(payload.damage)
+        or payload.damage < Config.injuries.minDamage
+        or payload.damage > Config.injuries.maxDamage
+    then
+        return
+    end
+    if not isFinite(payload.healthAfter) or payload.healthAfter < 0 or payload.healthAfter > 10000 then
+        return
+    end
+    if
+        payload.bone ~= false
+        and payload.bone ~= nil
+        and (not isFinite(payload.bone) or payload.bone % 1 ~= 0 or payload.bone < 0 or payload.bone > 65535)
+    then
+        return
+    end
 
     local bodyPart = resolveObservedBodyPart(payload)
-    if not bodyPart then return end
+    if not bodyPart then
+        return
+    end
 
     -- The client reports the moment its own health drops; the server's copy of
     -- the ped's health arrives with the next entity sync. Give it a moment to
     -- catch up before deciding the report does not match a real health loss.
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return end
+    if not ped or ped == 0 then
+        return
+    end
     local syncDeadline = GetGameTimer() + 1000
     while math.abs(GetEntityHealth(ped) - payload.healthAfter) > Config.injuries.healthTolerance do
-        if GetGameTimer() >= syncDeadline then return end
+        if GetGameTimer() >= syncDeadline then
+            return
+        end
         Wait(50)
         ped = GetPlayerPed(src)
-        if not ped or ped == 0 or not Death.isAlive(src) then return end
+        if not ped or ped == 0 or not Death.isAlive(src) then
+            return
+        end
     end
-    if healGraceUntil[src] and GetGameTimer() < healGraceUntil[src] then return end
+    if healGraceUntil[src] and GetGameTimer() < healGraceUntil[src] then
+        return
+    end
 
     local previous = observations[src]
-    if previous and sequence <= previous.sequence then return end
+    if previous and sequence <= previous.sequence then
+        return
+    end
 
     local now = GetGameTimer()
     observations[src] = { sequence = sequence, acceptedAt = previous and previous.acceptedAt or nil }
-    if previous and now - previous.acceptedAt < Config.injuries.reportCooldown then return end
+    if previous and now - previous.acceptedAt < Config.injuries.reportCooldown then
+        return
+    end
 
     observations[src].acceptedAt = now
     Death.recordWound(src, bodyPart, Wounds.severityFromDamage(payload.damage, bodyPart))
@@ -571,7 +726,9 @@ AddEventHandler('kora_core:server:playerLoaded', restorePlayer)
 
 CreateThread(function()
     Wait(0)
-    for _, src in ipairs(Core:getPlayers()) do restorePlayer(src) end
+    for _, src in ipairs(Core:getPlayers()) do
+        restorePlayer(src)
+    end
 end)
 
 ---Closes every wound of an alive player whose health is back at max (healed
@@ -582,15 +739,21 @@ end)
 ---@param src integer
 ---@return boolean
 local function isHealthy(src)
-    if not Core:getPlayerData(src) or Death.getState(src) ~= 'alive' then return false end
+    if not Core:getPlayerData(src) or Death.getState(src) ~= 'alive' then
+        return false
+    end
     local ped = GetPlayerPed(src)
     return ped ~= nil and ped ~= 0 and GetEntityHealth(ped) >= GetEntityMaxHealth(ped) - Config.injuries.healthyMargin
 end
 
 function Death._clearIfHealthy(src)
     local bucket = woundData[src]
-    if not bucket or next(bucket) == nil then return false end
-    if not isHealthy(src) then return false end
+    if not bucket or next(bucket) == nil then
+        return false
+    end
+    if not isHealthy(src) then
+        return false
+    end
     Death.clearAllWounds(src)
     return true
 end
@@ -601,7 +764,9 @@ end
 -- of an effect the client still shows, an apply+remove pair makes kora_lib push
 -- a removal the client always honours.
 local function forceClearStatus(src, name)
-    if Kora.status.remove(src, name) then return end
+    if Kora.status.remove(src, name) then
+        return
+    end
     Kora.status.apply(src, name, { severity = 1 })
     Kora.status.remove(src, name)
 end
@@ -614,20 +779,26 @@ end
 -- left to close the authoritative state is pushed anyway, so a client that
 -- still shows a stale pill reconciles (and reports it, see statusStale).
 Kora.events.register('kora_ambulance:server:healthRestored', function(src)
-    if not Config.injuries.clearOnHealEvent or not Core:getPlayerData(src) then return end
+    if not Config.injuries.clearOnHealEvent or not Core:getPlayerData(src) then
+        return
+    end
     Death._clearIfHealthy(src)
     if Death.getState(src) == 'alive' and next(Death.getWoundData(src)) == nil then
         pushStatus(src)
     end
     -- Healed for real: their open EMS call is resolved (server/dispatch.lua).
-    if isHealthy(src) then TriggerEvent('kora_ambulance:server:onPlayerHealed', src) end
+    if isHealthy(src) then
+        TriggerEvent('kora_ambulance:server:onPlayerHealed', src)
+    end
 end, { rateLimit = { max = 3, window = 10000 } })
 
 -- The client tried to drop a pill the server says should be gone and kora_lib
 -- refused (an effect it applied itself cannot be removed by this resource).
 -- The ledger decides: the pill is only force-cleared while no wound backs it.
 Kora.events.register('kora_ambulance:server:statusStale', function(src, name)
-    if not Core:getPlayerData(src) then return end
+    if not Core:getPlayerData(src) then
+        return
+    end
     local tier = Wounds.worstOpenTier(Death.getWoundData(src))
     local level = tier and Wounds.woundLevelDef(tier)
     if name == 'bleeding' and (not tier or bleedStopped[src]) then
@@ -645,22 +816,34 @@ end, { rateLimit = { max = 4, window = 10000 } })
 ---still kill them. Then bleed out whoever's laststand clock has run out.
 function Death._sweep()
     local externallyRevived = {}
-    for src in pairs(laststandAt) do externallyRevived[src] = true end
-    for src in pairs(deadAt) do externallyRevived[src] = true end
+    for src in pairs(laststandAt) do
+        externallyRevived[src] = true
+    end
+    for src in pairs(deadAt) do
+        externallyRevived[src] = true
+    end
     for src in pairs(externallyRevived) do
-        if Core:getPlayerData(src) and Death.getState(src) == 'alive' then Death.fullRevive(src) end
+        if Core:getPlayerData(src) and Death.getState(src) == 'alive' then
+            Death.fullRevive(src)
+        end
     end
 
     if Config.injuries.clearWhenHealthy then
-        for src in pairs(woundData) do Death._clearIfHealthy(src) end
+        for src in pairs(woundData) do
+            Death._clearIfHealthy(src)
+        end
     end
 
     if Config.death.respawn.blockWhenMedics.enabled then
-        for src in pairs(deadAt) do Death._syncRespawnBlock(src) end
+        for src in pairs(deadAt) do
+            Death._syncRespawnBlock(src)
+        end
     end
 
     for src, startedAt in pairs(laststandAt) do
-        if os.time() - startedAt >= math.floor(Config.death.deathTime / 1000) then Death.markDead(src) end
+        if os.time() - startedAt >= math.floor(Config.death.deathTime / 1000) then
+            Death.markDead(src)
+        end
     end
 end
 
@@ -687,7 +870,9 @@ end)
 ---@return table|nil status
 local function getPatientStatus(src)
     src = tonumber(src)
-    if not src or not Core:getPlayerData(src) then return nil end
+    if not src or not Core:getPlayerData(src) then
+        return nil
+    end
     return {
         version = MEDICAL_VERSION,
         state = Death.getState(src),

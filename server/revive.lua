@@ -13,7 +13,9 @@ local lastAttemptAt = {} -- targetSrc -> os.time() of the last revive attempt ma
 local actionsBySrc, actionOwnerByTarget = {}, {}
 
 local function nearby(a, b)
-    if not Core:getPlayerData(b) then return false end
+    if not Core:getPlayerData(b) then
+        return false
+    end
     return Kora.world.resolveNearbyPlayer(a, b, { maxDistance = Config.death.reviveRange }) ~= nil
 end
 
@@ -28,7 +30,9 @@ end
 ---@return boolean eligible
 ---@return string|nil reason
 function Revive.eligibility(targetState, lastAttempt, now)
-    if targetState == 'alive' then return false, Kora.lang('error.not_down') end
+    if targetState == 'alive' then
+        return false, Kora.lang('error.not_down')
+    end
 
     if lastAttempt then
         local elapsed = (now - lastAttempt) * 1000
@@ -58,26 +62,42 @@ end
 ---@return boolean revived
 ---@return string|nil reason
 function Revive.complete(src, targetSrc, success)
-    if not isOnDutyEMS(src) then return false, Kora.lang('error.on_duty_paramedic') end
-    if not Core:hasItem(src, 'defibrillator') then return false, Kora.lang('error.no_defibrillator') end
-    if not nearby(src, targetSrc) then return false, Kora.lang('error.patient_too_far') end
+    if not isOnDutyEMS(src) then
+        return false, Kora.lang('error.on_duty_paramedic')
+    end
+    if not Core:hasItem(src, 'defibrillator') then
+        return false, Kora.lang('error.no_defibrillator')
+    end
+    if not nearby(src, targetSrc) then
+        return false, Kora.lang('error.patient_too_far')
+    end
 
     local targetState = Death.getState(targetSrc)
     local eligible, reason = Revive.eligibility(targetState, lastAttemptAt[targetSrc], os.time())
-    if not eligible then return false, reason end
+    if not eligible then
+        return false, reason
+    end
 
     lastAttemptAt[targetSrc] = os.time()
 
     if not success then
-        Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('ui.cpr_failed'), type = 'error' })
+        Kora.bridge.sendNotify(
+            src,
+            { title = Kora.lang('title.ems'), message = Kora.lang('ui.cpr_failed'), type = 'error' }
+        )
         return false, Kora.lang('error.cpr_minigame')
     end
 
     local removed, removeErr = Core:removeItem(src, 'defibrillator', 1, nil, 'field-revive')
-    if not removed then return false, removeErr or Kora.lang('error.no_defibrillator') end
+    if not removed then
+        return false, removeErr or Kora.lang('error.no_defibrillator')
+    end
     Death.reviveInField(targetSrc, Config.death.minimumRevive)
 
-    Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('ui.stabilised'), type = 'success' })
+    Kora.bridge.sendNotify(
+        src,
+        { title = Kora.lang('title.ems'), message = Kora.lang('ui.stabilised'), type = 'success' }
+    )
     TriggerEvent('kora_ambulance:server:onPlayerRevivedBy', targetSrc, src)
 
     return true, nil
@@ -85,30 +105,52 @@ end
 
 local function clearAction(src)
     local action = actionsBySrc[src]
-    if not action then return end
+    if not action then
+        return
+    end
     actionsBySrc[src] = nil
-    if actionOwnerByTarget[action.target] == src then actionOwnerByTarget[action.target] = nil end
+    if actionOwnerByTarget[action.target] == src then
+        actionOwnerByTarget[action.target] = nil
+    end
 end
 
 Kora.callback.register('kora_ambulance:server:beginRevive', function(src, targetSrc)
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc == src then return nil, Kora.lang('error.invalid_patient') end
+    if not targetSrc or targetSrc == src then
+        return nil, Kora.lang('error.invalid_patient')
+    end
 
     local now = GetGameTimer()
     local current = actionsBySrc[src]
-    if current and current.expiresAt < now then clearAction(src) end
+    if current and current.expiresAt < now then
+        clearAction(src)
+    end
 
     local owner = actionOwnerByTarget[targetSrc]
     local ownedAction = owner and actionsBySrc[owner]
-    if ownedAction and ownedAction.expiresAt < now then clearAction(owner) end
+    if ownedAction and ownedAction.expiresAt < now then
+        clearAction(owner)
+    end
 
-    if actionsBySrc[src] then return nil, Kora.lang('error.revive_progress') end
-    if actionOwnerByTarget[targetSrc] then return nil, Kora.lang('error.another_reviver') end
-    if not isOnDutyEMS(src) then return nil, Kora.lang('error.on_duty_paramedic') end
-    if not Core:hasItem(src, 'defibrillator') then return nil, Kora.lang('error.no_defibrillator') end
-    if not nearby(src, targetSrc) then return nil, Kora.lang('error.patient_too_far') end
+    if actionsBySrc[src] then
+        return nil, Kora.lang('error.revive_progress')
+    end
+    if actionOwnerByTarget[targetSrc] then
+        return nil, Kora.lang('error.another_reviver')
+    end
+    if not isOnDutyEMS(src) then
+        return nil, Kora.lang('error.on_duty_paramedic')
+    end
+    if not Core:hasItem(src, 'defibrillator') then
+        return nil, Kora.lang('error.no_defibrillator')
+    end
+    if not nearby(src, targetSrc) then
+        return nil, Kora.lang('error.patient_too_far')
+    end
     local eligible, reason = Revive.eligibility(Death.getState(targetSrc), lastAttemptAt[targetSrc], os.time())
-    if not eligible then return nil, reason end
+    if not eligible then
+        return nil, reason
+    end
 
     local token = ('%s:%s:%s:%s'):format(src, targetSrc, GetGameTimer(), math.random(100000, 999999))
     local authorization = Kora.minigames.authorizeProof(src, 'mash', {
@@ -116,7 +158,9 @@ Kora.callback.register('kora_ambulance:server:beginRevive', function(src, target
         timeLimit = 8000,
         attempts = 1,
     })
-    if not authorization then return nil, Kora.lang('error.cpr_authorize') end
+    if not authorization then
+        return nil, Kora.lang('error.cpr_authorize')
+    end
 
     actionsBySrc[src] = {
         token = token,
@@ -133,12 +177,19 @@ end)
 Kora.events.register('kora_ambulance:server:completeRevive', function(src, targetSrc, token, proof)
     local action = actionsBySrc[src]
     targetSrc = tonumber(targetSrc)
-    if not action or action.target ~= targetSrc or action.token ~= token then return end
+    if not action or action.target ~= targetSrc or action.token ~= token then
+        return
+    end
     clearAction(src)
-    if action.expiresAt < GetGameTimer() then return end
+    if action.expiresAt < GetGameTimer() then
+        return
+    end
     if not Kora.minigames.consumeProof(src, proof, 'mash', action.authorization) then
         lastAttemptAt[targetSrc] = os.time()
-        Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('ui.cpr_failed'), type = 'error' })
+        Kora.bridge.sendNotify(
+            src,
+            { title = Kora.lang('title.ems'), message = Kora.lang('ui.cpr_failed'), type = 'error' }
+        )
         return
     end
     local revived, reason = Revive.complete(src, targetSrc, true)
@@ -150,7 +201,9 @@ end)
 AddEventHandler('playerDropped', function()
     clearAction(source)
     local owner = actionOwnerByTarget[source]
-    if owner then clearAction(owner) end
+    if owner then
+        clearAction(owner)
+    end
     lastAttemptAt[source] = nil
 end)
 
@@ -162,7 +215,10 @@ end)
 if Config.defibrillator and Config.defibrillator.useable then
     Core:createUseable('defibrillator', function(src)
         if not isOnDutyEMS(src) then
-            Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('error.only_on_duty_defib'), type = 'error' })
+            Kora.bridge.sendNotify(
+                src,
+                { title = Kora.lang('title.ems'), message = Kora.lang('error.only_on_duty_defib'), type = 'error' }
+            )
             return false
         end
 
@@ -172,12 +228,17 @@ if Config.defibrillator and Config.defibrillator.useable then
             if target and target ~= src and Death.getState(target) ~= 'alive' and nearby(src, target) then
                 local a, b = GetEntityCoords(GetPlayerPed(src)), GetEntityCoords(GetPlayerPed(target))
                 local distance = #(a - b)
-                if not bestDistance or distance < bestDistance then best, bestDistance = target, distance end
+                if not bestDistance or distance < bestDistance then
+                    best, bestDistance = target, distance
+                end
             end
         end
 
         if not best then
-            Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems'), message = Kora.lang('error.no_patient_defib'), type = 'warning' })
+            Kora.bridge.sendNotify(
+                src,
+                { title = Kora.lang('title.ems'), message = Kora.lang('error.no_patient_defib'), type = 'warning' }
+            )
             return false
         end
 

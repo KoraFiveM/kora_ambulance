@@ -1,10 +1,8 @@
 -- EMS dispatch.
---
 -- Everything about presenting a call -- the feed, the map, history, response
 -- states -- belongs to kora_dispatch. This file only decides what counts as an EMS
 -- call and how each one is worded, which is medical-resource business that
 -- dispatch has no opinion about.
---
 -- The automatic alerts here restore behaviour the rewrite dropped: real
 -- qb-ambulancejob fired hospital:server:ambulanceAlert on entering laststand, on
 -- dying, and on the in-laststand help key. This resource had none of them, so a
@@ -25,7 +23,9 @@ local lastAutoCallAt = {}
 ---@return boolean
 local function cooldownElapsed(src)
     local last = lastAutoCallAt[src]
-    if not last then return true end
+    if not last then
+        return true
+    end
     return (os.time() - last) >= math.floor(Config.dispatch.autoCallCooldown / 1000)
 end
 
@@ -61,9 +61,13 @@ end
 ---@param coords table|nil
 ---@return table|nil
 local function coordsOf(src, coords)
-    if coords then return coords end
+    if coords then
+        return coords
+    end
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return nil end
+    if not ped or ped == 0 then
+        return nil
+    end
     local position = GetEntityCoords(ped)
     return { x = position.x, y = position.y, z = position.z }
 end
@@ -77,7 +81,9 @@ end
 local function priorityFor(key, default)
     local priorities = Config.dispatch.priorities
     local value = priorities and priorities[key]
-    if type(value) ~= 'number' or value < 1 then return default end
+    if type(value) ~= 'number' or value < 1 then
+        return default
+    end
     return math.floor(value)
 end
 
@@ -86,8 +92,12 @@ end
 -- timer expires is the difference between a revive and a respawn. The rank is
 -- Config.dispatch.priorities.personDown.
 AddEventHandler('kora_ambulance:server:onPlayerDied', function(src, cause)
-    if not Config.dispatch.autoCall then return end
-    if not cooldownElapsed(src) then return end
+    if not Config.dispatch.autoCall then
+        return
+    end
+    if not cooldownElapsed(src) then
+        return
+    end
     lastAutoCallAt[src] = os.time()
 
     local patient = patientName(src)
@@ -107,7 +117,9 @@ end)
 -- fatality to rank higher swap Config.dispatch.priorities. It is raised at all
 -- because a body still needs collecting and the death still wants recording.
 AddEventHandler('kora_ambulance:server:onPlayerDead', function(src)
-    if not Config.dispatch.autoCall then return end
+    if not Config.dispatch.autoCall then
+        return
+    end
 
     local patient = patientName(src)
     Ambulance.dispatch.call({
@@ -129,8 +141,12 @@ end)
 ---@return boolean
 local function isPatientCall(call, src)
     local data = call.data
-    if type(data) ~= 'table' then return false end
-    if data.source == src then return true end
+    if type(data) ~= 'table' then
+        return false
+    end
+    if data.source == src then
+        return true
+    end
     return Config.dispatch.closeCallerAlerts ~= false and call.code == '911e' and data.requester == src
 end
 
@@ -140,7 +156,9 @@ end
 ---@param src integer
 ---@param reason string
 local function closePatientCalls(src, reason)
-    if Config.dispatch.closeOnResolve == false then return end
+    if Config.dispatch.closeOnResolve == false then
+        return
+    end
     for _, call in ipairs(exports.kora_dispatch:getCalls({ service = Config.job.type, activeOnly = true })) do
         if isPatientCall(call, src) then
             exports.kora_dispatch:closeCall(call.id, reason)
@@ -179,7 +197,9 @@ local lastKeyAlertAt = {}
 ---@param street any
 ---@return string|nil
 local function cleanStreet(street)
-    if type(street) ~= 'string' then return nil end
+    if type(street) ~= 'string' then
+        return nil
+    end
     street = street:gsub('%c', ''):sub(1, 60):match('^%s*(.-)%s*$')
     return street ~= '' and street or nil
 end
@@ -187,7 +207,9 @@ end
 RegisterNetEvent('kora_ambulance:server:alertEms', function(street)
     local src = source
     local alert = Config.death.alertEms
-    if not alert or alert.enabled ~= true or not Death.isDead(src) then return end
+    if not alert or alert.enabled ~= true or not Death.isDead(src) then
+        return
+    end
 
     local now = os.time()
     local last = lastKeyAlertAt[src]
@@ -205,7 +227,9 @@ RegisterNetEvent('kora_ambulance:server:alertEms', function(street)
     local patient = patientName(src)
     local coords = coordsOf(src)
     street = cleanStreet(street)
-    local where = street or (coords and ('%.0f, %.0f'):format(coords.x, coords.y)) or Kora.lang('dispatch.unknown_location')
+    local where = street
+        or (coords and ('%.0f, %.0f'):format(coords.x, coords.y))
+        or Kora.lang('dispatch.unknown_location')
 
     local _, count = Ambulance.dispatch.call({
         code = '10-52',

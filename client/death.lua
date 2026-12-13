@@ -2,7 +2,6 @@
 -- LASTSTAND/DEAD transitions (server/death.lua) and kora_lib cache's fatal-
 -- injury edge, for an immediate local reaction that doesn't wait on the
 -- network round-trip.
---
 -- Kora.cache owns the shared 200ms IsPedFatallyInjured poll. This file presents
 -- the transition (suppresses the vanilla wasted screen, then handles
 -- laststand crawl/ragdoll, death fade, and respawn) and reports it securely
@@ -31,28 +30,60 @@ local DOWNED_ANIMS = {
 }
 
 local DOWNED_DISABLED_CONTROLS = {
-    21, 22, 23, 24, 25,             -- sprint, jump, enter vehicle, attack, aim
-    30, 31, 32, 33, 34, 35, 36,    -- movement and duck
-    37, 44, 45, 47, 58,            -- weapon wheel, cover, reload and weapon actions
-    59, 60, 63, 64, 71, 72, 75,    -- vehicle movement, throttle, brake and exit
-    140, 141, 142, 143, 257, 263, 264, -- melee and alternate attacks
+    21,
+    22,
+    23,
+    24,
+    25, -- sprint, jump, enter vehicle, attack, aim
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36, -- movement and duck
+    37,
+    44,
+    45,
+    47,
+    58, -- weapon wheel, cover, reload and weapon actions
+    59,
+    60,
+    63,
+    64,
+    71,
+    72,
+    75, -- vehicle movement, throttle, brake and exit
+    140,
+    141,
+    142,
+    143,
+    257,
+    263,
+    264, -- melee and alternate attacks
 }
 
 local function stopDeathScreen()
-    if not deathScreenHandle then return end
+    if not deathScreenHandle then
+        return
+    end
     Kora.fx.stopScreenEffect(deathScreenHandle)
     deathScreenHandle = nil
 end
 
 local function stopDownedAnimation()
-    if not downedAnimHandle then return end
+    if not downedAnimHandle then
+        return
+    end
     Kora.anim.stopHandle(downedAnimHandle)
     downedAnimHandle = nil
 end
 
 ---@param state 'laststand'|'dead'
 local function playDownedAnimation(state)
-    if Stretcher and Stretcher.isBeingDragged and Stretcher.isBeingDragged() then return end
+    if Stretcher and Stretcher.isBeingDragged and Stretcher.isBeingDragged() then
+        return
+    end
 
     stopDownedAnimation()
     local animation = DOWNED_ANIMS[state]
@@ -80,7 +111,9 @@ end
 ---@return table|nil screen Config.death.screen while the optional death screen is on (read at use time).
 local function screenSettings()
     local screen = Config.death.screen
-    if type(screen) ~= 'table' or screen.enabled ~= true then return nil end
+    if type(screen) ~= 'table' or screen.enabled ~= true then
+        return nil
+    end
     return screen
 end
 
@@ -89,7 +122,9 @@ local DIM_ALPHA = { laststand = 70, dead = 150 }
 ---@param state 'laststand'|'dead'
 local function drawScreenDim(state)
     local screen = screenSettings()
-    if not screen or screen.dim == false then return end
+    if not screen or screen.dim == false then
+        return
+    end
     DrawRect(0.5, 0.5, 1.0, 1.0, 0, 0, 0, DIM_ALPHA[state])
 end
 
@@ -98,9 +133,13 @@ end
 ---@param state 'laststand'|'dead'
 local function reassertDownedAnimation(state)
     local ped = PlayerPedId()
-    if IsPedRagdoll(ped) or IsPedInAnyVehicle(ped, false) then return end
+    if IsPedRagdoll(ped) or IsPedInAnyVehicle(ped, false) then
+        return
+    end
     local animation = DOWNED_ANIMS[state]
-    if IsEntityPlayingAnim(ped, animation.dict, animation.clip, 3) then return end
+    if IsEntityPlayingAnim(ped, animation.dict, animation.clip, 3) then
+        return
+    end
     playDownedAnimation(state)
 end
 
@@ -119,11 +158,17 @@ end
 -- then dies again natively: it is flung, the death camera ignores look input and
 -- the cache edge fires a second death. Keep it above the line while down.
 local function holdDownedHealth()
-    if Config.death.holdDownedHealth == false then return end
-    if IsPedFatallyInjured(PlayerPedId()) then resurrectInPlace() end
+    if Config.death.holdDownedHealth == false then
+        return
+    end
+    if IsPedFatallyInjured(PlayerPedId()) then
+        resurrectInPlace()
+    end
     local ped = PlayerPedId()
     local held = Downed.downedHealth(Config.death.downedHealth, GetEntityMaxHealth(ped))
-    if GetEntityHealth(ped) < held then SetEntityHealth(ped, held) end
+    if GetEntityHealth(ped) < held then
+        SetEntityHealth(ped, held)
+    end
 end
 
 ---One per-frame loop for both down states, fenced on the transition that
@@ -134,7 +179,10 @@ end
 local function runDownedLoop(generation, state)
     CreateThread(function()
         local nextAnimCheck = 0
-        while downGeneration == generation and (state == 'dead' and State.isDead or state == 'laststand' and State.inLaststand) do
+        while
+            downGeneration == generation
+            and (state == 'dead' and State.isDead or state == 'laststand' and State.inLaststand)
+        do
             disableDownedControls()
             drawScreenDim(state)
             -- A carried/stretcher patient has ragdoll off; re-enabling it here knocks them off.
@@ -167,7 +215,9 @@ end
 ---@return boolean resurrected
 local function suppressVanillaWasted(coords)
     local ped = PlayerPedId()
-    if not IsPedFatallyInjured(ped) then return false end
+    if not IsPedFatallyInjured(ped) then
+        return false
+    end
     resurrectInPlace(coords)
     SetEntityHealth(PlayerPedId(), Downed.downedHealth(Config.death.downedHealth, GetEntityMaxHealth(PlayerPedId())))
     SetPedToRagdoll(PlayerPedId(), 5000, 5000, 0, false, false, false)
@@ -178,14 +228,15 @@ end
 -- line inside the laststand loop below: that loop has to run at Wait(0) to
 -- keep controls disabled every frame, and formatting a clock string sixty
 -- times a second to change it once a second is pure waste.
---
 -- One reused textui handle across both states -- laststand hands the clock
 -- straight over to death, and a second handle would stack a dead timer
 -- underneath the live one.
 local countdown
 
 local function stopCountdown()
-    if not countdown then return end
+    if not countdown then
+        return
+    end
     Kora.bridge.hideText(countdown)
     countdown = nil
 end
@@ -200,7 +251,9 @@ local respawnBlockedBy
 ---@return string|nil hint The alert-key hint while Config.death.alertEms is on.
 local function alertHint()
     local alert = Config.death.alertEms
-    if type(alert) ~= 'table' or alert.enabled ~= true then return nil end
+    if type(alert) ~= 'table' or alert.enabled ~= true then
+        return nil
+    end
     return Kora.lang('ui.alert_ems', alert.key)
 end
 
@@ -217,7 +270,9 @@ local function promptFor(state, text, icon, final)
     local screen = screenSettings()
     local alert = state == 'dead' and alertHint() or nil
     if not screen then
-        if alert then text = ('%s · %s'):format(text, alert) end
+        if alert then
+            text = ('%s · %s'):format(text, alert)
+        end
         return text, { icon = icon }
     end
 
@@ -240,10 +295,14 @@ end
 ---@param final? boolean
 local function showCountdown(state, text, icon, final)
     local shown, options = promptFor(state, text, icon, final)
-    if countdown and Kora.textui.isVisible(countdown) and Kora.bridge.updateText(countdown, shown, options) then return end
+    if countdown and Kora.textui.isVisible(countdown) and Kora.bridge.updateText(countdown, shown, options) then
+        return
+    end
     -- Gone, or buried under a prompt another resource stacked on top (textui
     -- renders only the newest entry): put a fresh one on top.
-    if countdown then Kora.bridge.hideText(countdown) end
+    if countdown then
+        Kora.bridge.hideText(countdown)
+    end
     countdown = Kora.bridge.drawText(shown, options)
 end
 
@@ -270,7 +329,9 @@ local function runCountdown(generation, endsAt, label, finalText, state)
         end
 
         -- Another transition already owns the prompt -- leave its text alone.
-        if downGeneration ~= generation then return end
+        if downGeneration ~= generation then
+            return
+        end
 
         if finalText then
             showCountdown(state, finalText, 'Heart', true)
@@ -291,7 +352,12 @@ local function runDeadPrompt(generation)
             if remaining > 0 then
                 showCountdown('dead', ('You can respawn in %s'):format(clockText(remaining)), 'Clock')
             elseif respawnBlockedBy then
-                showCountdown('dead', ('Respawn is disabled while %d medics are on duty'):format(respawnBlockedBy), 'Heart', true)
+                showCountdown(
+                    'dead',
+                    ('Respawn is disabled while %d medics are on duty'):format(respawnBlockedBy),
+                    'Heart',
+                    true
+                )
             else
                 showCountdown('dead', 'Type /respawn to wake up at a hospital', 'Heart', true)
             end
@@ -301,7 +367,9 @@ local function runDeadPrompt(generation)
 end
 
 local function onFatalInjuryChange(isDead, wasDead)
-    if not isDead or wasDead or State.inLaststand or State.isDead then return end
+    if not isDead or wasDead or State.inLaststand or State.isDead then
+        return
+    end
 
     local coords = Kora.cache.coords()
 
@@ -345,7 +413,9 @@ end
 
 watchFatalInjury()
 AddEventHandler('onClientResourceStart', function(resource)
-    if resource ~= 'kora_lib' then return end
+    if resource ~= 'kora_lib' then
+        return
+    end
     watchFatalInjury()
     onFatalInjuryChange(Kora.cache.isDead(), false)
 end)
@@ -357,7 +427,11 @@ RegisterNetEvent('kora_ambulance:client:enterLaststand', function(deathTimeMs)
     downGeneration = downGeneration + 1
     local myGeneration = downGeneration
 
-    Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.critically_injured'), type = 'error' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.ems'),
+        message = Kora.lang('ui.critically_injured'),
+        type = 'error',
+    })
     suppressVanillaWasted()
     playDownedAnimation('laststand')
 
@@ -372,7 +446,9 @@ RegisterNetEvent('kora_ambulance:client:markDead', function(respawnTimeMs)
     State.isDead = true
     downGeneration = downGeneration + 1
 
-    if not deathScreenHandle then deathScreenHandle = Kora.fx.screenEffect('DeathFailOut', 0, true) end
+    if not deathScreenHandle then
+        deathScreenHandle = Kora.fx.screenEffect('DeathFailOut', 0, true)
+    end
     Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.died'), type = 'error' })
     suppressVanillaWasted()
     playDownedAnimation('dead')
@@ -396,13 +472,17 @@ RegisterNetEvent('kora_ambulance:client:revived', function(healthPct)
 
     stopDownedAnimation()
     -- Health below the fatal line (20% of 200 = 40) re-killed the revived ped.
-    if IsPedFatallyInjured(PlayerPedId()) then resurrectInPlace() end
+    if IsPedFatallyInjured(PlayerPedId()) then
+        resurrectInPlace()
+    end
     local ped = PlayerPedId()
     ClearPedTasksImmediately(ped)
     SetEntityHealth(ped, Downed.revivedHealth(healthPct, GetEntityMaxHealth(ped)))
     SetPedCanRagdoll(ped, true)
 
-    if wasDead then stopDeathScreen() end
+    if wasDead then
+        stopDeathScreen()
+    end
 
     Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.stabilised'), type = 'success' })
 end)
@@ -432,7 +512,10 @@ RegisterNetEvent('kora_ambulance:client:respawnedAtHospital', function(coords)
         local found = {}
         for _, obj in ipairs(GetGamePool('CObject')) do
             local model = GetEntityModel(obj)
-            if (model == joaat('v_med_bed2') or model == joaat('v_med_emptybed')) and #(GetEntityCoords(obj) - origin) <= radius then
+            if
+                (model == joaat('v_med_bed2') or model == joaat('v_med_emptybed'))
+                and #(GetEntityCoords(obj) - origin) <= radius
+            then
                 found[#found + 1] = obj
             end
         end
@@ -462,21 +545,30 @@ end)
 
 -- /respawn re-triggers the exact legacy RespawnAtHospital path (compat/
 -- hospital.lua) even for our own new system -- one code path either way.
---
 -- The wait check here only saves a pointless round-trip and gives a straight
 -- answer; Death.respawnAtHospital re-checks it against its own death
 -- timestamp, so editing this out buys nothing but a refusal from the server.
 RegisterCommand('respawn', function()
-    if not State.isDead then return end
+    if not State.isDead then
+        return
+    end
 
     local remaining = respawnAvailableAt - GetGameTimer()
     if remaining > 0 then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.respawn_after', clockText(remaining)), type = 'error' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.ems'),
+            message = Kora.lang('ui.respawn_after', clockText(remaining)),
+            type = 'error',
+        })
         return
     end
 
     if respawnBlockedBy then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.respawn_medics', respawnBlockedBy), type = 'error' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.ems'),
+            message = Kora.lang('ui.respawn_medics', respawnBlockedBy),
+            type = 'error',
+        })
         return
     end
 
@@ -491,7 +583,9 @@ if alertHint() then
         description = Kora.lang('ui.alert_description'),
         defaultKey = Config.death.alertEms.key,
         onPressed = function()
-            if not State.isDead then return end
+            if not State.isDead then
+                return
+            end
             TriggerServerEvent('kora_ambulance:server:alertEms', (Kora.world.getStreetNames()))
         end,
     })

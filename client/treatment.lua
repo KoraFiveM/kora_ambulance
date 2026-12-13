@@ -10,24 +10,36 @@ end
 ---@return integer|nil
 local function targetServerId(entity)
     local playerIndex = NetworkGetPlayerIndexFromPed(entity)
-    if not playerIndex or playerIndex == -1 then return nil end
+    if not playerIndex or playerIndex == -1 then
+        return nil
+    end
     return GetPlayerServerId(playerIndex)
 end
 
 ---@param patientSrc integer
 local function assessPatientById(patientSrc)
     patientSrc = tonumber(patientSrc)
-    if not patientSrc or patientSrc < 1 or patientSrc % 1 ~= 0 then return end
+    if not patientSrc or patientSrc < 1 or patientSrc % 1 ~= 0 then
+        return
+    end
 
     local report, reason = Kora.callback.trigger('kora_ambulance:server:assessPatient', patientSrc)
     if not report then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.assessment'), message = reason or Kora.lang('ui.unable_assess'), type = 'error' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.assessment'),
+            message = reason or Kora.lang('ui.unable_assess'),
+            type = 'error',
+        })
         return
     end
 
     local state = Kora.lang('ui.state_' .. tostring(report.state))
     if #report.wounds == 0 then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.assessment'), message = Kora.lang('ui.woundless_assessment', state), type = 'success' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.assessment'),
+            message = Kora.lang('ui.woundless_assessment', state),
+            type = 'success',
+        })
         return
     end
 
@@ -45,7 +57,9 @@ end
 ---@param patientSrc integer
 local function treatPatientById(patientSrc)
     patientSrc = tonumber(patientSrc)
-    if not patientSrc or patientSrc < 1 or patientSrc % 1 ~= 0 then return end
+    if not patientSrc or patientSrc < 1 or patientSrc % 1 ~= 0 then
+        return
+    end
 
     local started, outcome = Kora.actions.run({
         label = Kora.lang('ui.treating_patient'),
@@ -57,19 +71,31 @@ local function treatPatientById(patientSrc)
             return Kora.callback.trigger('kora_ambulance:server:beginTreatment', targetSrc)
         end,
         complete = function(result, targetSrc)
-            local treated, completeErr = Kora.callback.trigger('kora_ambulance:server:completeTreatment',
-                targetSrc, result.token, result.completed)
+            local treated, completeErr = Kora.callback.trigger(
+                'kora_ambulance:server:completeTreatment',
+                targetSrc,
+                result.token,
+                result.completed
+            )
             return { treated = treated == true, reason = completeErr }
         end,
     }, patientSrc)
 
     if not started then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.treatment'), message = outcome or Kora.lang('ui.unable_treat'), type = 'error' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.treatment'),
+            message = outcome or Kora.lang('ui.unable_treat'),
+            type = 'error',
+        })
         return
     end
 
     if outcome and outcome.treated then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.treatment'), message = Kora.lang('ui.one_wound_treated'), type = 'success' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.treatment'),
+            message = Kora.lang('ui.one_wound_treated'),
+            type = 'success',
+        })
     else
         Kora.bridge.sendNotify({
             title = Kora.lang('title.treatment'),
@@ -81,12 +107,16 @@ end
 
 local function assessPatient(entity)
     local patientSrc = targetServerId(entity)
-    if patientSrc then assessPatientById(patientSrc) end
+    if patientSrc then
+        assessPatientById(patientSrc)
+    end
 end
 
 local function treatPatient(entity)
     local patientSrc = targetServerId(entity)
-    if patientSrc then treatPatientById(patientSrc) end
+    if patientSrc then
+        treatPatientById(patientSrc)
+    end
 end
 
 -- Legacy integrations enter the same kora_lib action as the native target
@@ -95,7 +125,9 @@ RegisterNetEvent('kora_ambulance:client:treatmentRequested', treatPatientById)
 
 local function useFirstAid(entity)
     local patientSrc = targetServerId(entity)
-    if patientSrc then TriggerServerEvent('kora_ambulance:server:firstAidTarget', patientSrc) end
+    if patientSrc then
+        TriggerServerEvent('kora_ambulance:server:firstAidTarget', patientSrc)
+    end
 end
 
 local function registerTargets()
@@ -127,5 +159,7 @@ end
 registerTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerTargets() end
+    if resourceName == 'kora_target' then
+        registerTargets()
+    end
 end)

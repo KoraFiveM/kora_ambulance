@@ -32,7 +32,9 @@ end
 ---@return integer charged
 function Billing.charge(src, cost, reason)
     cost = math.max(0, math.floor(tonumber(cost) or 0))
-    if cost <= 0 then return 0 end
+    if cost <= 0 then
+        return 0
+    end
 
     local account, fallbackAccount = Config.billing.account, Config.billing.fallbackAccount
     local debitReason = reason or 'EMS hospital bill'
@@ -41,13 +43,17 @@ function Billing.charge(src, cost, reason)
     local fromPrimary = math.min(available, cost)
     if fromPrimary > 0 then
         local removed = Core:removeMoney(src, account, fromPrimary, debitReason)
-        if removed and account == 'bank' then bankDebit = fromPrimary end
+        if removed and account == 'bank' then
+            bankDebit = fromPrimary
+        end
     end
 
     local remainder = cost - fromPrimary
     if remainder > 0 then
         local removed = Core:removeMoney(src, fallbackAccount, remainder, debitReason)
-        if removed and fallbackAccount == 'bank' then bankDebit = bankDebit + remainder end
+        if removed and fallbackAccount == 'bank' then
+            bankDebit = bankDebit + remainder
+        end
     end
 
     if bankDebit > 0 and GetResourceState('kora_banking') == 'started' then

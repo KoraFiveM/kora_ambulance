@@ -14,7 +14,9 @@ local CPR_ANIM = { dict = 'mini@cpr@char_a@cpr_str', clip = 'cpr_pumpchest' }
 ---@return integer|nil
 local function targetServerId(entity)
     local playerIndex = NetworkGetPlayerIndexFromPed(entity)
-    if not playerIndex or playerIndex == -1 then return nil end
+    if not playerIndex or playerIndex == -1 then
+        return nil
+    end
     return GetPlayerServerId(playerIndex)
 end
 
@@ -22,7 +24,9 @@ end
 ---@return boolean
 local function isDowned(entity)
     local serverId = targetServerId(entity)
-    if not serverId then return false end
+    if not serverId then
+        return false
+    end
     local state = Player(serverId).state
     return state.emsDown == 'laststand' or state.emsDown == 'dead'
 end
@@ -30,11 +34,17 @@ end
 ---@param targetSrc integer
 local function performCPRForTarget(targetSrc)
     targetSrc = tonumber(targetSrc)
-    if not targetSrc or targetSrc < 1 or targetSrc % 1 ~= 0 then return end
+    if not targetSrc or targetSrc < 1 or targetSrc % 1 ~= 0 then
+        return
+    end
 
     local token, beginErr, authorization = Kora.callback.trigger('kora_ambulance:server:beginRevive', targetSrc)
     if not token then
-        Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = beginErr or Kora.lang('ui.unable_cpr'), type = 'error' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.ems'),
+            message = beginErr or Kora.lang('ui.unable_cpr'),
+            type = 'error',
+        })
         return
     end
 
@@ -50,7 +60,9 @@ end
 
 local function performCPR(entity)
     local targetSrc = targetServerId(entity)
-    if targetSrc then performCPRForTarget(targetSrc) end
+    if targetSrc then
+        performCPRForTarget(targetSrc)
+    end
 end
 
 -- Compatibility asks the caller to run this exact modern flow. Triggering
@@ -75,5 +87,7 @@ registerTargets()
 -- CPR option added above is gone from kora_target's side even though this file
 -- never stopped. Re-add it the moment kora_target comes back up.
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerTargets() end
+    if resourceName == 'kora_target' then
+        registerTargets()
+    end
 end)
