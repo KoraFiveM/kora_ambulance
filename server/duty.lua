@@ -9,7 +9,7 @@ Duty = Duty or {}
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
 local Core = exports.kora_core
 
-local currentVehicle = {}  -- src -> { plate, networkId }
+local currentVehicle = {} -- src -> { plate, networkId }
 local lastVehicleAction = {}
 local lastDutyChange = {}
 
@@ -36,8 +36,11 @@ local function registerHospitals()
             exports.kora_inventory:registerStash(
                 ('ambulance_stash_%s'):format(hospital.name),
                 hospital.label .. ' EMS Stash',
-                hospital.stash.slots, hospital.stash.maxWeight,
-                false, { [Config.job.name] = 0 }, hospital.stash.coords
+                hospital.stash.slots,
+                hospital.stash.maxWeight,
+                false,
+                { [Config.job.name] = 0 },
+                hospital.stash.coords
             )
         end
     end
@@ -46,7 +49,9 @@ end
 registerHospitals()
 
 AddEventHandler('onResourceStart', function(resourceName)
-    if resourceName == 'kora_inventory' then registerHospitals() end
+    if resourceName == 'kora_inventory' then
+        registerHospitals()
+    end
 end)
 
 local PLATE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -76,7 +81,9 @@ end
 ---@return boolean
 local function isNearGarage(src, garage)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
 
     local coords = GetEntityCoords(ped)
     local dx, dy, dz = coords.x - garage.x, coords.y - garage.y, coords.z - garage.z
@@ -85,7 +92,9 @@ end
 
 local function isNearDutyPoint(src)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then return false end
+    if not ped or ped == 0 then
+        return false
+    end
     local coords = GetEntityCoords(ped)
     for _, hospital in ipairs(Config.hospitals) do
         local duty = hospital.duty
@@ -95,7 +104,9 @@ local function isNearDutyPoint(src)
             local zone = HospitalMenu and HospitalMenu.radius and HospitalMenu.radius(hospital, 'duty', 3.0) or 3.0
             local reach = math.max(3.0, zone)
             local dx, dy, dz = coords.x - duty.x, coords.y - duty.y, coords.z - duty.z
-            if dx * dx + dy * dy + dz * dz <= reach * reach then return true end
+            if dx * dx + dy * dy + dz * dz <= reach * reach then
+                return true
+            end
         end
     end
     return false
@@ -106,17 +117,25 @@ end
 ---@return boolean, string|nil
 function Duty.setDuty(src, onDuty)
     local job = Core:getJob(src)
-    if not job or job.name ~= Config.job.name then return false, Kora.lang('error.not_ems') end
-    if not isNearDutyPoint(src) then return false, Kora.lang('error.duty_point') end
+    if not job or job.name ~= Config.job.name then
+        return false, Kora.lang('error.not_ems')
+    end
+    if not isNearDutyPoint(src) then
+        return false, Kora.lang('error.duty_point')
+    end
     onDuty = onDuty == true
-    if job.onduty == onDuty then return true end
+    if job.onduty == onDuty then
+        return true
+    end
 
     local current = GetGameTimer()
     if lastDutyChange[src] and current - lastDutyChange[src] < 1000 then
         return false, Kora.lang('error.duty_wait')
     end
     local changed, err = Core:setJobDuty(src, onDuty)
-    if changed then lastDutyChange[src] = current end
+    if changed then
+        lastDutyChange[src] = current
+    end
     return changed, err
 end
 
@@ -125,16 +144,22 @@ end
 local function actionAllowed(src)
     local now = GetGameTimer()
     local previous = lastVehicleAction[src]
-    if previous and now - previous < Config.dutyGarage.actionCooldown then return false end
+    if previous and now - previous < Config.dutyGarage.actionCooldown then
+        return false
+    end
     lastVehicleAction[src] = now
     return true
 end
 
 ---@param networkId integer|nil
 local function deleteNetworkVehicle(networkId)
-    if not networkId then return end
+    if not networkId then
+        return
+    end
     local vehicle = NetworkGetEntityFromNetworkId(networkId)
-    if vehicle and vehicle ~= 0 and DoesEntityExist(vehicle) then DeleteEntity(vehicle) end
+    if vehicle and vehicle ~= 0 and DoesEntityExist(vehicle) then
+        DeleteEntity(vehicle)
+    end
 end
 
 ---@param src integer
@@ -150,29 +175,48 @@ local function clearDutyVehicle(src)
 end
 
 Kora.callback.register('kora_ambulance:server:spawnDutyVehicle', function(src, hospitalName, vehicleIndex)
-    if not isOnDutyEMS(src) then return false, Kora.lang('error.not_on_duty') end
-    if currentVehicle[src] then return false, Kora.lang('error.vehicle_checked_out') end
-    if not actionAllowed(src) then return false, Kora.lang('error.action_wait') end
+    if not isOnDutyEMS(src) then
+        return false, Kora.lang('error.not_on_duty')
+    end
+    if currentVehicle[src] then
+        return false, Kora.lang('error.vehicle_checked_out')
+    end
+    if not actionAllowed(src) then
+        return false, Kora.lang('error.action_wait')
+    end
 
     local hospital
     for _, h in ipairs(Config.hospitals) do
-        if h.name == hospitalName then hospital = h; break end
+        if h.name == hospitalName then
+            hospital = h
+            break
+        end
     end
-    if not hospital then return false, Kora.lang('error.unknown_hospital') end
-    if not isNearGarage(src, hospital.garage) then return false, Kora.lang('error.not_at_garage') end
+    if not hospital then
+        return false, Kora.lang('error.unknown_hospital')
+    end
+    if not isNearGarage(src, hospital.garage) then
+        return false, Kora.lang('error.not_at_garage')
+    end
 
     local vehicleDef = Config.dutyVehicles[tonumber(vehicleIndex) or 0]
-    if not vehicleDef then return false, Kora.lang('error.unknown_vehicle') end
+    if not vehicleDef then
+        return false, Kora.lang('error.unknown_vehicle')
+    end
 
     local plate = Duty.generatePlate()
     local vehicle = CreateVehicle(
         joaat(vehicleDef.model),
-        hospital.garage.x, hospital.garage.y, hospital.garage.z,
+        hospital.garage.x,
+        hospital.garage.y,
+        hospital.garage.z,
         hospital.garage.w or 0.0,
         true,
         false
     )
-    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then return false, Kora.lang('error.vehicle_create') end
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then
+        return false, Kora.lang('error.vehicle_create')
+    end
 
     SetEntityRoutingBucket(vehicle, GetPlayerRoutingBucket(src))
     SetVehicleNumberPlateText(vehicle, plate)
@@ -194,16 +238,26 @@ end)
 
 Kora.events.register('kora_ambulance:server:storeDutyVehicle', function(src)
     local active = currentVehicle[src]
-    if not active or not isOnDutyEMS(src) or not actionAllowed(src) then return end
+    if not active or not isOnDutyEMS(src) or not actionAllowed(src) then
+        return
+    end
 
     local nearGarage = false
     for _, hospital in ipairs(Config.hospitals) do
-        if hospital.garage and isNearGarage(src, hospital.garage) then nearGarage = true; break end
+        if hospital.garage and isNearGarage(src, hospital.garage) then
+            nearGarage = true
+            break
+        end
     end
-    if not nearGarage then return end
+    if not nearGarage then
+        return
+    end
 
     clearDutyVehicle(src)
-    Kora.bridge.sendNotify(src, { title = Kora.lang('title.ems_garage'), message = Kora.lang('success.vehicle_returned'), type = 'success' })
+    Kora.bridge.sendNotify(
+        src,
+        { title = Kora.lang('title.ems_garage'), message = Kora.lang('success.vehicle_returned'), type = 'success' }
+    )
 end)
 
 ---@param src integer
@@ -225,7 +279,9 @@ end
 ---@return integer|nil ownerSrc
 function Duty.vehicleRecord(networkId)
     for ownerSrc, record in pairs(currentVehicle) do
-        if record.networkId == networkId then return record, ownerSrc end
+        if record.networkId == networkId then
+            return record, ownerSrc
+        end
     end
     return nil, nil
 end
@@ -250,6 +306,10 @@ AddEventHandler('playerDropped', function()
 end)
 
 AddEventHandler('onResourceStop', function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
-    for src in pairs(currentVehicle) do clearDutyVehicle(src) end
+    if resourceName ~= GetCurrentResourceName() then
+        return
+    end
+    for src in pairs(currentVehicle) do
+        clearDutyVehicle(src)
+    end
 end)

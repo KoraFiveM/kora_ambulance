@@ -19,9 +19,13 @@ local CARRY_ROTATION = { x = 0.5, y = 0.5, z = 180.0 }
 ---@param fallback table
 ---@return table
 local function vec3Config(value, fallback)
-    if type(value) ~= 'table' and type(value) ~= 'vector3' then return fallback end
+    if type(value) ~= 'table' and type(value) ~= 'vector3' then
+        return fallback
+    end
     local x, y, z = tonumber(value.x), tonumber(value.y), tonumber(value.z)
-    if not x or not y or not z then return fallback end
+    if not x or not y or not z then
+        return fallback
+    end
     return { x = x, y = y, z = z }
 end
 local PUSH_ANIM = { dict = 'anim@heists@box_carry@', clip = 'idle', flag = 49 }
@@ -54,7 +58,9 @@ end
 ---@param entity integer
 ---@return integer|nil
 local function entityNetworkId(entity)
-    if not entity or entity == 0 or not DoesEntityExist(entity) or not NetworkGetEntityIsNetworked(entity) then return nil end
+    if not entity or entity == 0 or not DoesEntityExist(entity) or not NetworkGetEntityIsNetworked(entity) then
+        return nil
+    end
     local id = NetworkGetNetworkIdFromEntity(entity)
     return id and id ~= 0 and id or nil
 end
@@ -63,7 +69,9 @@ end
 ---@return integer|nil
 local function targetServerId(entity)
     local playerIndex = NetworkGetPlayerIndexFromPed(entity)
-    if not playerIndex or playerIndex == -1 then return nil end
+    if not playerIndex or playerIndex == -1 then
+        return nil
+    end
     return GetPlayerServerId(playerIndex)
 end
 
@@ -71,7 +79,9 @@ end
 ---@return boolean
 local function isDowned(entity)
     local serverId = targetServerId(entity)
-    if not serverId then return false end
+    if not serverId then
+        return false
+    end
     local state = Player(serverId).state.emsDown
     return state == 'laststand' or state == 'dead'
 end
@@ -84,7 +94,9 @@ local function resolveEntity(networkId)
     end, 50, 2500, 50)
 
     local entity = NetworkGetEntityFromNetworkId(networkId)
-    if not entity or entity == 0 or not DoesEntityExist(entity) then return nil end
+    if not entity or entity == 0 or not DoesEntityExist(entity) then
+        return nil
+    end
     return entity
 end
 
@@ -93,19 +105,25 @@ end
 local function vehicleStretcherDef(vehicle)
     local model = GetEntityModel(vehicle)
     for _, vehicleDef in ipairs(Config.dutyVehicles) do
-        if vehicleDef.stretcher and joaat(vehicleDef.model) == model then return vehicleDef.stretcher end
+        if vehicleDef.stretcher and joaat(vehicleDef.model) == model then
+            return vehicleDef.stretcher
+        end
     end
     return nil
 end
 
 local function stopPushingPresentation()
-    if not pushingNetworkId then return end
+    if not pushingNetworkId then
+        return
+    end
     pushingNetworkId = nil
     Kora.anim.stop(PlayerPedId())
 end
 
 local function stopPatientPresentation()
-    if not loadedNetworkId then return end
+    if not loadedNetworkId then
+        return
+    end
     loadedNetworkId = nil
     local ped = PlayerPedId()
     DetachEntity(ped, true, true)
@@ -115,18 +133,26 @@ end
 
 ---@param state table
 local function applyState(state)
-    if type(state) ~= 'table' or type(state.networkId) ~= 'number' then return end
+    if type(state) ~= 'table' or type(state.networkId) ~= 'number' then
+        return
+    end
     if state.removed then
         stretcherStates[state.networkId] = nil
-        if pushingNetworkId == state.networkId then stopPushingPresentation() end
-        if loadedNetworkId == state.networkId then stopPatientPresentation() end
+        if pushingNetworkId == state.networkId then
+            stopPushingPresentation()
+        end
+        if loadedNetworkId == state.networkId then
+            stopPatientPresentation()
+        end
         return
     end
 
     stretcherStates[state.networkId] = state
     CreateThread(function()
         local stretcher = resolveEntity(state.networkId)
-        if not stretcher then return end
+        if not stretcher then
+            return
+        end
         Kora.entities.requestControl(stretcher, 500)
 
         if state.mode == 'vehicle' then
@@ -134,20 +160,46 @@ local function applyState(state)
             local attachment = vehicle and vehicleStretcherDef(vehicle)
             if vehicle and attachment then
                 DetachEntity(stretcher, true, true)
-                AttachEntityToEntity(stretcher, vehicle, 0,
-                    attachment.offset.x, attachment.offset.y, attachment.offset.z,
-                    attachment.rotation.x, attachment.rotation.y, attachment.rotation.z,
-                    false, false, false, false, 2, true)
+                AttachEntityToEntity(
+                    stretcher,
+                    vehicle,
+                    0,
+                    attachment.offset.x,
+                    attachment.offset.y,
+                    attachment.offset.z,
+                    attachment.rotation.x,
+                    attachment.rotation.y,
+                    attachment.rotation.z,
+                    false,
+                    false,
+                    false,
+                    false,
+                    2,
+                    true
+                )
             end
         elseif state.mode == 'pushed' and state.operator then
             local player = GetPlayerFromServerId(state.operator)
             local operatorPed = player ~= -1 and GetPlayerPed(player) or 0
             if operatorPed ~= 0 and state.operator == localServerId() then
                 DetachEntity(stretcher, true, true)
-                AttachEntityToEntity(stretcher, operatorPed, GetPedBoneIndex(operatorPed, 28422),
-                    Config.transport.pushOffset.x, Config.transport.pushOffset.y, Config.transport.pushOffset.z,
-                    Config.transport.pushRotation.x, Config.transport.pushRotation.y, Config.transport.pushRotation.z,
-                    false, false, false, false, 2, true)
+                AttachEntityToEntity(
+                    stretcher,
+                    operatorPed,
+                    GetPedBoneIndex(operatorPed, 28422),
+                    Config.transport.pushOffset.x,
+                    Config.transport.pushOffset.y,
+                    Config.transport.pushOffset.z,
+                    Config.transport.pushRotation.x,
+                    Config.transport.pushRotation.y,
+                    Config.transport.pushRotation.z,
+                    false,
+                    false,
+                    false,
+                    false,
+                    2,
+                    true
+                )
 
                 if pushingNetworkId ~= state.networkId then
                     pushingNetworkId = state.networkId
@@ -174,10 +226,23 @@ local function applyState(state)
             loadedNetworkId = state.networkId
             SetPedCanRagdoll(ped, false)
             Kora.anim.play(ped, PATIENT_ANIM.dict, PATIENT_ANIM.clip, { flag = PATIENT_ANIM.flag })
-            AttachEntityToEntity(ped, stretcher, 0,
-                Config.transport.patientOffset.x, Config.transport.patientOffset.y, Config.transport.patientOffset.z,
-                Config.transport.patientRotation.x, Config.transport.patientRotation.y, Config.transport.patientRotation.z,
-                false, false, false, false, 2, true)
+            AttachEntityToEntity(
+                ped,
+                stretcher,
+                0,
+                Config.transport.patientOffset.x,
+                Config.transport.patientOffset.y,
+                Config.transport.patientOffset.z,
+                Config.transport.patientRotation.x,
+                Config.transport.patientRotation.y,
+                Config.transport.patientRotation.z,
+                false,
+                false,
+                false,
+                false,
+                2,
+                true
+            )
         elseif loadedNetworkId == state.networkId then
             stopPatientPresentation()
         end
@@ -192,9 +257,13 @@ end)
 
 if AddStateBagChangeHandler then
     AddStateBagChangeHandler('kora_ambulanceStretcher', nil, function(bagName, _, value)
-        if type(value) ~= 'table' then return end
+        if type(value) ~= 'table' then
+            return
+        end
         local entity = GetEntityFromStateBagName(bagName)
-        if entity == 0 then return end
+        if entity == 0 then
+            return
+        end
         local id = entityNetworkId(entity)
         if id then
             value.networkId = id
@@ -218,7 +287,9 @@ local function startCarryDragger(targetSrc)
     -- A way to put the patient down without ALT-targeting a ped that is now
     -- on the medic's shoulder. The server's release handler already only
     -- releases the sender's own carry.
-    if Config.carry.stopPrompt == false then return end
+    if Config.carry.stopPrompt == false then
+        return
+    end
     local control = tonumber(Config.carry.stopControl) or 38
     CreateThread(function()
         local promptId = Kora.bridge.drawText('Stop Carrying', { key = 'E', icon = 'hand' })
@@ -226,8 +297,12 @@ local function startCarryDragger(targetSrc)
             -- kora_target confirms its menu with the same key: picking another
             -- option (CPR, assess) while carrying must not also drop the patient.
             local targeting = false
-            local ok, state = pcall(function() return exports.kora_target:getState() end)
-            if ok and type(state) == 'table' then targeting = state.active == true end
+            local ok, state = pcall(function()
+                return exports.kora_target:getState()
+            end)
+            if ok and type(state) == 'table' then
+                targeting = state.active == true
+            end
             if not targeting and IsControlJustPressed(0, control) then
                 Kora.events.trigger('kora_ambulance:server:stretcherRelease')
                 Wait(500)
@@ -239,7 +314,9 @@ local function startCarryDragger(targetSrc)
 end
 
 local function stopCarryDragging()
-    if not carryDragging then return end
+    if not carryDragging then
+        return
+    end
     carryDragging = nil
     Kora.anim.stop(PlayerPedId())
 end
@@ -260,7 +337,9 @@ local function startCarryPatient(draggerSrc)
             if draggerPed ~= 0 and DoesEntityExist(draggerPed) then
                 local ped = PlayerPedId()
                 SetPedCanRagdoll(ped, false)
-                if IsPedRagdoll(ped) then ClearPedTasksImmediately(ped) end
+                if IsPedRagdoll(ped) then
+                    ClearPedTasksImmediately(ped)
+                end
                 -- Clip first, then attach (the usual fireman's-carry order): the
                 -- offset is authored for the firemans_carry pose, not the downed one.
                 if not IsEntityPlayingAnim(ped, anim.dict, anim.clip, 3) then
@@ -278,10 +357,23 @@ local function startCarryPatient(draggerSrc)
                 end
                 if not IsEntityAttachedToEntity(ped, draggerPed) then
                     DetachEntity(ped, true, false)
-                    AttachEntityToEntity(ped, draggerPed, 0,
-                        offset.x, offset.y, offset.z,
-                        rotation.x, rotation.y, rotation.z,
-                        false, false, false, false, 2, false)
+                    AttachEntityToEntity(
+                        ped,
+                        draggerPed,
+                        0,
+                        offset.x,
+                        offset.y,
+                        offset.z,
+                        rotation.x,
+                        rotation.y,
+                        rotation.z,
+                        false,
+                        false,
+                        false,
+                        false,
+                        2,
+                        false
+                    )
                 end
             end
             Wait(250)
@@ -290,7 +382,9 @@ local function startCarryPatient(draggerSrc)
 end
 
 local function stopCarryPatient()
-    if not carryDragged then return end
+    if not carryDragged then
+        return
+    end
     carryDragged = nil
     local ped = PlayerPedId()
     DetachEntity(ped, true, false)
@@ -301,10 +395,18 @@ end
 RegisterNetEvent('kora_ambulance:client:stretcherBegin', function(otherSrc, iAmDragger)
     if iAmDragger then
         startCarryDragger(otherSrc)
-        Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.emergency_carry_started'), type = 'info' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.ems'),
+            message = Kora.lang('ui.emergency_carry_started'),
+            type = 'info',
+        })
     else
         startCarryPatient(otherSrc)
-        Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.being_carried'), type = 'info' })
+        Kora.bridge.sendNotify({
+            title = Kora.lang('title.ems'),
+            message = Kora.lang('ui.being_carried'),
+            type = 'info',
+        })
     end
 end)
 
@@ -323,7 +425,10 @@ local function nearestStretcher(coords, vehicleNetworkId)
             local entity = NetworkGetEntityFromNetworkId(id)
             if entity and entity ~= 0 and DoesEntityExist(entity) then
                 local distance = #(GetEntityCoords(entity) - coords)
-                if distance <= Config.transport.interactionRange and (not closestDistance or distance < closestDistance) then
+                if
+                    distance <= Config.transport.interactionRange
+                    and (not closestDistance or distance < closestDistance)
+                then
                     closest, closestDistance = state, distance
                 end
             end
@@ -334,12 +439,15 @@ end
 
 local function deployStretcher(vehicle)
     local vehicleNetworkId = entityNetworkId(vehicle)
-    if not vehicleNetworkId then return end
-    local stretcherNetworkId, reason = Kora.callback.trigger(
-        'kora_ambulance:server:stretcherDeployRequested', vehicleNetworkId)
+    if not vehicleNetworkId then
+        return
+    end
+    local stretcherNetworkId, reason =
+        Kora.callback.trigger('kora_ambulance:server:stretcherDeployRequested', vehicleNetworkId)
     Kora.bridge.sendNotify({
         title = Kora.lang('title.transport'),
-        message = stretcherNetworkId and Kora.lang('ui.stretcher_deployed') or (reason or Kora.lang('ui.stretcher_failed')),
+        message = stretcherNetworkId and Kora.lang('ui.stretcher_deployed')
+            or (reason or Kora.lang('ui.stretcher_failed')),
         type = stretcherNetworkId and 'success' or 'error',
     })
 end
@@ -350,12 +458,16 @@ local function registerTargets()
             label = Kora.lang('ui.emergency_carry'),
             icon = 'move',
             canInteract = function(entity)
-                return isOnDutyEMS() and isDowned(entity) and not Stretcher.isDragging()
+                return isOnDutyEMS()
+                    and isDowned(entity)
+                    and not Stretcher.isDragging()
                     and not Stretcher.isBeingDragged()
             end,
             onSelect = function(entity)
                 local targetSrc = targetServerId(entity)
-                if targetSrc then Kora.events.trigger('kora_ambulance:server:stretcherPickup', targetSrc) end
+                if targetSrc then
+                    Kora.events.trigger('kora_ambulance:server:stretcherPickup', targetSrc)
+                end
             end,
         },
         {
@@ -364,13 +476,17 @@ local function registerTargets()
             canInteract = function(entity)
                 return carryDragging ~= nil and targetServerId(entity) == carryDragging.targetSrc
             end,
-            onSelect = function() Kora.events.trigger('kora_ambulance:server:stretcherRelease') end,
+            onSelect = function()
+                Kora.events.trigger('kora_ambulance:server:stretcherRelease')
+            end,
         },
         {
             label = Kora.lang('ui.load_stretcher'),
             icon = 'bed',
             canInteract = function(entity)
-                if not isOnDutyEMS() or not isDowned(entity) or Stretcher.isDragging() then return false end
+                if not isOnDutyEMS() or not isDowned(entity) or Stretcher.isDragging() then
+                    return false
+                end
                 local state = nearestStretcher(GetEntityCoords(entity))
                 return state ~= nil and state.mode ~= 'vehicle' and state.patient == nil
             end,
@@ -425,7 +541,9 @@ local function registerTargets()
             label = Kora.lang('ui.deploy_stretcher'),
             icon = 'bed',
             canInteract = function(entity)
-                if not isOnDutyEMS() or not vehicleStretcherDef(entity) then return false end
+                if not isOnDutyEMS() or not vehicleStretcherDef(entity) then
+                    return false
+                end
                 return nearestStretcher(GetEntityCoords(entity), entityNetworkId(entity)) == nil
             end,
             onSelect = deployStretcher,
@@ -434,9 +552,12 @@ local function registerTargets()
             label = Kora.lang('ui.stow_stretcher'),
             icon = 'truck-medical',
             canInteract = function(entity)
-                if not isOnDutyEMS() or not vehicleStretcherDef(entity) then return false end
+                if not isOnDutyEMS() or not vehicleStretcherDef(entity) then
+                    return false
+                end
                 local state = nearestStretcher(GetEntityCoords(entity), entityNetworkId(entity))
-                return state ~= nil and state.mode ~= 'vehicle'
+                return state ~= nil
+                    and state.mode ~= 'vehicle'
                     and (state.operator == nil or state.operator == localServerId())
             end,
             onSelect = function(entity)
@@ -453,7 +574,9 @@ local function registerTargets()
             canInteract = function(entity)
                 local id = entityNetworkId(entity)
                 for _, state in pairs(stretcherStates) do
-                    if state.vehicleNetworkId == id and state.mode == 'vehicle' then return isOnDutyEMS() end
+                    if state.vehicleNetworkId == id and state.mode == 'vehicle' then
+                        return isOnDutyEMS()
+                    end
                 end
                 return false
             end,
@@ -467,11 +590,15 @@ end
 registerTargets()
 
 AddEventHandler('onClientResourceStart', function(resourceName)
-    if resourceName == 'kora_target' then registerTargets() end
+    if resourceName == 'kora_target' then
+        registerTargets()
+    end
 end)
 
 AddEventHandler('onClientResourceStop', function(resourceName)
-    if resourceName ~= GetCurrentResourceName() then return end
+    if resourceName ~= GetCurrentResourceName() then
+        return
+    end
     stopCarryDragging()
     stopCarryPatient()
     stopPushingPresentation()

@@ -2,7 +2,9 @@
 -- grant health, alter medical state or select a bed; meaningful actions are
 -- requested through the validated server adapter.
 
-if not Config.compat.enabled then return end
+if not Config.compat.enabled then
+    return
+end
 
 local lastKnownDoctorCount = 0
 local painScreenHandle
@@ -12,7 +14,6 @@ local painScreenHandle
 -- registers that server event itself and turns it into a real call. Rendering
 -- here as well would show the same incident twice, once as a proper dispatch
 -- card and once as a stray toast with a blip that outlives it.
---
 -- The registration is kept so a third-party resource firing this client event
 -- directly still finds a listener rather than an error.
 RegisterNetEvent('hospital:client:ambulanceAlert', function() end)
@@ -20,7 +21,9 @@ RegisterNetEvent('hospital:client:ambulanceAlert', function() end)
 -- Admin /revive and the admin menu fire these after the player is already up,
 -- so the CPR hint is opt-in (Config.compat.reviveNotice).
 local function reviveNotice()
-    if not Config.compat.reviveNotice then return end
+    if not Config.compat.reviveNotice then
+        return
+    end
     Kora.bridge.sendNotify({ title = Kora.lang('title.ems'), message = Kora.lang('ui.cpr_required'), type = 'info' })
 end
 
@@ -42,9 +45,13 @@ end)
 -- like the server adapter that forwards it.
 RegisterNetEvent('kora_ambulance:client:setArmour', function(armour)
     armour = tonumber(armour)
-    if not armour then return end
+    if not armour then
+        return
+    end
     local ped = PlayerPedId()
-    if armour >= 0 and armour <= GetPedArmour(ped) then SetPedArmour(ped, math.floor(armour)) end
+    if armour >= 0 and armour <= GetPedArmour(ped) then
+        SetPedArmour(ped, math.floor(armour))
+    end
 end)
 
 RegisterNetEvent('hospital:client:KillPlayer', function()
@@ -53,7 +60,11 @@ RegisterNetEvent('hospital:client:KillPlayer', function()
 end)
 
 RegisterNetEvent('hospital:client:HealInjuries', function(_percent)
-    Kora.bridge.sendNotify({ title = Kora.lang('title.hospital'), message = Kora.lang('ui.use_treatment'), type = 'info' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.hospital'),
+        message = Kora.lang('ui.use_treatment'),
+        type = 'info',
+    })
 end)
 
 RegisterNetEvent('hospital:client:SendToBed', function(_bedIndex)
@@ -65,11 +76,19 @@ RegisterNetEvent('hospital:client:leaveBed', function()
 end)
 
 RegisterNetEvent('hospital:client:SetBed', function(bedIndex)
-    Kora.bridge.sendNotify({ title = Kora.lang('title.hospital'), message = Kora.lang('ui.assigned_bed', bedIndex), type = 'info' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.hospital'),
+        message = Kora.lang('ui.assigned_bed', bedIndex),
+        type = 'info',
+    })
 end)
 
 RegisterNetEvent('hospital:client:SetBed2', function(bedIndex)
-    Kora.bridge.sendNotify({ title = Kora.lang('title.hospital'), message = Kora.lang('ui.assigned_bed', bedIndex), type = 'info' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.hospital'),
+        message = Kora.lang('ui.assigned_bed', bedIndex),
+        type = 'info',
+    })
 end)
 
 RegisterNetEvent('hospital:client:RespawnAtHospital', function()
@@ -77,7 +96,11 @@ RegisterNetEvent('hospital:client:RespawnAtHospital', function()
 end)
 
 RegisterNetEvent('hospital:client:SendBillEmail', function(amount)
-    Kora.bridge.sendNotify({ title = Kora.lang('title.hospital_bill'), message = Kora.lang('ui.billed', tonumber(amount) or 0), type = 'warning' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.hospital_bill'),
+        message = Kora.lang('ui.billed', tonumber(amount) or 0),
+        type = 'warning',
+    })
 end)
 
 RegisterNetEvent('hospital:client:SetDoctorCount', function(count)
@@ -85,20 +108,32 @@ RegisterNetEvent('hospital:client:SetDoctorCount', function(count)
 end)
 
 RegisterNetEvent('hospital:client:adminHeal', function()
-    Kora.bridge.sendNotify({ title = Kora.lang('title.hospital'), message = Kora.lang('ui.admin_heal_disabled'), type = 'error' })
+    Kora.bridge.sendNotify({
+        title = Kora.lang('title.hospital'),
+        message = Kora.lang('ui.admin_heal_disabled'),
+        type = 'error',
+    })
 end)
 
 RegisterNetEvent('hospital:client:CheckStatus', function()
     local status = Kora.callback.trigger('hospital:GetPlayerStatus')
-    if type(status) ~= 'table' then return end
+    if type(status) ~= 'table' then
+        return
+    end
 
     local woundCount = 0
-    for _ in pairs(status.woundData or {}) do woundCount = woundCount + 1 end
+    for _ in pairs(status.woundData or {}) do
+        woundCount = woundCount + 1
+    end
 
     Kora.bridge.sendNotify({
         title = Kora.lang('title.status'),
-        message = Kora.lang('ui.status_detail', Kora.lang(status.isdead and 'ui.yes' or 'ui.no'),
-            Kora.lang(status.inlaststand and 'ui.yes' or 'ui.no'), woundCount),
+        message = Kora.lang(
+            'ui.status_detail',
+            Kora.lang(status.isdead and 'ui.yes' or 'ui.no'),
+            Kora.lang(status.inlaststand and 'ui.yes' or 'ui.no'),
+            woundCount
+        ),
         type = 'info',
     })
 end)
@@ -113,7 +148,9 @@ end)
 -- sync), and its Stretcher.isBeingDragged()/isDragging() getters exposed for
 -- exactly this reason.
 RegisterNetEvent('hospital:client:SetEscortingState', function(state)
-    if not state then TriggerServerEvent('kora_ambulance:server:stretcherRelease') end
+    if not state then
+        TriggerServerEvent('kora_ambulance:server:stretcherRelease')
+    end
 end)
 
 exports('isEscorted', function()

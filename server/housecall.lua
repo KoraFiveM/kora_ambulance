@@ -13,9 +13,9 @@ HouseCall = HouseCall or {}
 -- kora_core has no Kora proxy; calls cross the exports boundary directly.
 local Core = exports.kora_core
 
-local lastAlertAt = {}     -- src -> os.time()
-local lastRequestAt = {}   -- citizenid -> os.time()
-local queue = {}           -- array of {id, citizenid, src, coords, note, createdAt}
+local lastAlertAt = {} -- src -> os.time()
+local lastRequestAt = {} -- citizenid -> os.time()
+local queue = {} -- array of {id, citizenid, src, coords, note, createdAt}
 local nextRequestId = 0
 
 ---@param lastAt integer|nil
@@ -23,7 +23,9 @@ local nextRequestId = 0
 ---@param cooldownMs integer
 ---@return boolean
 function HouseCall.cooldownElapsed(lastAt, now, cooldownMs)
-    if not lastAt then return true end
+    if not lastAt then
+        return true
+    end
     return (now - lastAt) >= math.floor(cooldownMs / 1000)
 end
 
@@ -75,7 +77,9 @@ end
 ---@return table[] newQueue
 function HouseCall.submitToQueue(q, request)
     local newQueue = {}
-    for i, entry in ipairs(q) do newQueue[i] = entry end
+    for i, entry in ipairs(q) do
+        newQueue[i] = entry
+    end
     newQueue[#newQueue + 1] = request
     return newQueue
 end
@@ -118,7 +122,9 @@ end
 ---@return boolean
 function HouseCall.hasPending(q, citizenid)
     for _, entry in ipairs(q) do
-        if entry.citizenid == citizenid then return true end
+        if entry.citizenid == citizenid then
+            return true
+        end
     end
     return false
 end
@@ -127,7 +133,9 @@ local function pruneQueue()
     local expired
     queue, expired = HouseCall.prune(queue, os.time(), math.floor(Config.dispatch.housecallTtl / 1000))
     for _, request in ipairs(expired) do
-        if request.callId then exports.kora_dispatch:closeCall(request.callId, 'house call expired') end
+        if request.callId then
+            exports.kora_dispatch:closeCall(request.callId, 'house call expired')
+        end
     end
 end
 
@@ -135,7 +143,9 @@ end
 function HouseCall.list()
     pruneQueue()
     local copy = {}
-    for i, entry in ipairs(queue) do copy[i] = entry end
+    for i, entry in ipairs(queue) do
+        copy[i] = entry
+    end
     return copy
 end
 
@@ -157,9 +167,12 @@ local function fire911e(src, coords, message)
     local _, count = exports.kora_dispatch:createCall(HouseCall.buildAlertPayload(src, coords, message))
     count = tonumber(count) or 0
 
-    TriggerClientEvent('QBCore:Notify', src,
+    TriggerClientEvent(
+        'QBCore:Notify',
+        src,
         count > 0 and 'Your emergency has been reported to EMS.' or 'No paramedics are currently on duty.',
-        count > 0 and 'success' or 'error')
+        count > 0 and 'success' or 'error'
+    )
 end
 
 -- The caller's own ped coords are read server-side (GetPlayerPed + Get-
@@ -167,18 +180,26 @@ end
 -- ped's position is already readable from the server under OneSync. Without
 -- this, every alert reached EMS with no location, which defeats the point
 -- of a "come find me" emergency call.
-Core:addCommand('911e', 'Report a medical emergency to EMS', {
-    { name = 'message', help = 'What\'s happening (optional)' },
-}, false, function(source, args)
-    fire911e(source, GetEntityCoords(GetPlayerPed(source)), #args > 0 and table.concat(args, ' ') or nil)
-end)
+Core:addCommand(
+    '911e',
+    'Report a medical emergency to EMS',
+    {
+        { name = 'message', help = "What's happening (optional)" },
+    },
+    false,
+    function(source, args)
+        fire911e(source, GetEntityCoords(GetPlayerPed(source)), #args > 0 and table.concat(args, ' ') or nil)
+    end
+)
 
 ---@param src integer
 ---@param note string|nil
 local function submitHousecall(src, note)
     local now = os.time()
     local citizenid = Core:getPlayerData(src, { 'citizenid' })
-    if type(citizenid) ~= 'string' or citizenid == '' then return end
+    if type(citizenid) ~= 'string' or citizenid == '' then
+        return
+    end
 
     pruneQueue()
     if HouseCall.hasPending(queue, citizenid) then
@@ -219,11 +240,17 @@ local function submitHousecall(src, note)
     TriggerClientEvent('QBCore:Notify', src, 'Your request has been queued for EMS.', 'success')
 end
 
-Core:addCommand('housecall', 'Request a non-emergency EMS visit', {
-    { name = 'note', help = 'What you need (optional)' },
-}, false, function(source, args)
-    submitHousecall(source, #args > 0 and table.concat(args, ' ') or nil)
-end)
+Core:addCommand(
+    'housecall',
+    'Request a non-emergency EMS visit',
+    {
+        { name = 'note', help = 'What you need (optional)' },
+    },
+    false,
+    function(source, args)
+        submitHousecall(source, #args > 0 and table.concat(args, ' ') or nil)
+    end
+)
 
 Core:addCommand('housecalls', 'List open house-call requests (EMS)', {}, false, function(source)
     local job = Core:getJob(source)
@@ -250,7 +277,9 @@ end)
 local function claimHousecall(src, requestId)
     pruneQueue()
     local newQueue, accepted = HouseCall.acceptFromQueue(queue, requestId)
-    if not accepted then return false end
+    if not accepted then
+        return false
+    end
 
     queue = newQueue
     TriggerClientEvent('kora_ambulance:client:housecallAccepted', src, accepted)
@@ -268,22 +297,30 @@ local function claimHousecall(src, requestId)
     return true
 end
 
-Core:addCommand('accepthousecall', 'Accept a house-call request', {
-    { name = 'id', help = 'Request id (see /housecalls)' },
-}, true, function(source, args)
-    local job = Core:getJob(source)
-    if not job or job.name ~= Config.job.name or not job.onduty then
-        TriggerClientEvent('QBCore:Notify', source, 'You must be on-duty EMS.', 'error')
-        return
-    end
+Core:addCommand(
+    'accepthousecall',
+    'Accept a house-call request',
+    {
+        { name = 'id', help = 'Request id (see /housecalls)' },
+    },
+    true,
+    function(source, args)
+        local job = Core:getJob(source)
+        if not job or job.name ~= Config.job.name or not job.onduty then
+            TriggerClientEvent('QBCore:Notify', source, 'You must be on-duty EMS.', 'error')
+            return
+        end
 
-    local requestId = tonumber(args[1])
-    if not requestId then return end
+        local requestId = tonumber(args[1])
+        if not requestId then
+            return
+        end
 
-    if not claimHousecall(source, requestId) then
-        TriggerClientEvent('QBCore:Notify', source, 'That request is no longer available.', 'error')
+        if not claimHousecall(source, requestId) then
+            TriggerClientEvent('QBCore:Notify', source, 'That request is no longer available.', 'error')
+        end
     end
-end)
+)
 
 -- kora_dispatch fires this when a paramedic first attaches to a house-call call.
 -- The event NAME was handed to dispatch in the call's `onAccept` field --
@@ -294,8 +331,12 @@ RegisterNetEvent('kora_ambulance:server:housecallAccepted', function(src, _callI
     -- is only ever raised server-side by kora_dispatch (TriggerEvent, not
     -- TriggerClientEvent), so a non-zero `source` means it came over the
     -- network and is refused.
-    if source ~= 0 and source ~= nil then return end
-    if type(data) ~= 'table' or not data.requestId then return end
+    if source ~= 0 and source ~= nil then
+        return
+    end
+    if type(data) ~= 'table' or not data.requestId then
+        return
+    end
 
     claimHousecall(src, data.requestId)
 end)

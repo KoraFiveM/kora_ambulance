@@ -21,7 +21,9 @@ end)
 -- First aid kit: server/items.lua consumed the item and cleared the wounds;
 -- restore the ped to full health (a downed player is left to the death flow).
 RegisterNetEvent('kora_ambulance:client:firstAidHeal', function()
-    if State and State.isAlive and not State.isAlive() then return end
+    if State and State.isAlive and not State.isAlive() then
+        return
+    end
     local ped = PlayerPedId()
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
 end)
@@ -31,8 +33,12 @@ end)
 -- healthAmount here after a completed use. Capped at max health; a downed
 -- player's health is left to the death flow.
 RegisterNetEvent('kora_ambulance:client:painkillerBenefit', function(amount)
-    if State and State.isAlive and not State.isAlive() then return end
+    if State and State.isAlive and not State.isAlive() then
+        return
+    end
     local ped = PlayerPedId()
     local boosted = Downed.boostedHealth(GetEntityHealth(ped), amount, GetEntityMaxHealth(ped))
-    if boosted then SetEntityHealth(ped, boosted) end
+    if boosted then
+        SetEntityHealth(ped, boosted)
+    end
 end)

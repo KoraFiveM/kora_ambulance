@@ -11,18 +11,24 @@ local bodyPartByName = {}
 local bodyPartByBone = {}
 for _, part in ipairs(Config.bodyParts) do
     bodyPartByName[part.name] = part
-    for _, bone in ipairs(part.bones or {}) do bodyPartByBone[bone] = part.name end
+    for _, bone in ipairs(part.bones or {}) do
+        bodyPartByBone[bone] = part.name
+    end
 end
 
 local woundLevelByTier = {}
-for _, level in ipairs(Config.woundLevels) do woundLevelByTier[level.tier] = level end
+for _, level in ipairs(Config.woundLevels) do
+    woundLevelByTier[level.tier] = level
+end
 
 local MAX_TIER = #Config.woundLevels
 
 ---@return {name: string, label: string}[]
 function Wounds.bodyPartNames()
     local out = {}
-    for i, part in ipairs(Config.bodyParts) do out[i] = part.name end
+    for i, part in ipairs(Config.bodyParts) do
+        out[i] = part.name
+    end
     return out
 end
 
@@ -36,7 +42,9 @@ end
 ---@param bone number|nil
 ---@return string|nil bodyPart
 function Wounds.bodyPartFromBone(bone)
-    if type(bone) ~= 'number' or bone ~= bone or bone % 1 ~= 0 then return nil end
+    if type(bone) ~= 'number' or bone ~= bone or bone % 1 ~= 0 then
+        return nil
+    end
     return bodyPartByBone[bone]
 end
 
@@ -52,14 +60,20 @@ function Wounds.severityFromDamage(damage, bodyPart)
 
     local tier = 1
     for _, threshold in ipairs(Config.injuries.severityThresholds) do
-        if damage < threshold then break end
+        if damage < threshold then
+            break
+        end
         tier = tier + 1
     end
 
     local part = bodyPartByName[bodyPart]
-    if part and part.vital then tier = tier + 1 end
+    if part and part.vital then
+        tier = tier + 1
+    end
 
-    if tier > MAX_TIER then return MAX_TIER end
+    if tier > MAX_TIER then
+        return MAX_TIER
+    end
     return tier
 end
 
@@ -78,13 +92,17 @@ function Wounds.pickBodyPart(rand)
     rand = rand or math.random
 
     local total = 0
-    for _, part in ipairs(Config.bodyParts) do total = total + part.weight end
+    for _, part in ipairs(Config.bodyParts) do
+        total = total + part.weight
+    end
 
     local roll = rand() * total
     local cursor = 0
     for _, part in ipairs(Config.bodyParts) do
         cursor = cursor + part.weight
-        if roll <= cursor then return part.name end
+        if roll <= cursor then
+            return part.name
+        end
     end
 
     return Config.bodyParts[#Config.bodyParts].name
@@ -95,7 +113,7 @@ end
 -- convention (matches kora_core/shared/weapons.lua's own item-name scheme) --
 -- callers pass GetWeaponNameFromHash-style names, not raw hashes.
 local WEAPON_CLASS_PATTERNS = {
-    { pattern = 'melee',  class = 'melee' },
+    { pattern = 'melee', class = 'melee' },
     { pattern = 'unarmed', class = 'unarmed' },
     { pattern = 'knife', class = 'melee' },
     { pattern = 'bat', class = 'melee' },
@@ -127,16 +145,24 @@ local WEAPON_CLASS_PATTERNS = {
 ---@param weaponName string|nil
 ---@return string weaponClass
 function Wounds.resolveWeaponClass(weaponName)
-    if not weaponName then return 'unarmed' end
-
-    local lowered = weaponName:lower()
-    if lowered == 'unarmed' or lowered == 'none' or lowered == '' then return 'unarmed' end
-
-    for _, entry in ipairs(WEAPON_CLASS_PATTERNS) do
-        if lowered:find(entry.pattern, 1, true) then return entry.class end
+    if not weaponName then
+        return 'unarmed'
     end
 
-    if lowered:find('weapon_', 1, true) then return 'pistol' end
+    local lowered = weaponName:lower()
+    if lowered == 'unarmed' or lowered == 'none' or lowered == '' then
+        return 'unarmed'
+    end
+
+    for _, entry in ipairs(WEAPON_CLASS_PATTERNS) do
+        if lowered:find(entry.pattern, 1, true) then
+            return entry.class
+        end
+    end
+
+    if lowered:find('weapon_', 1, true) then
+        return 'pistol'
+    end
     return 'unarmed'
 end
 
@@ -180,8 +206,12 @@ function Wounds.rollSeverity(weaponClass, bodyPart, rand)
     local vitalBump = (part and part.vital) and 1 or 0
 
     local tier = base + bias + vitalBump
-    if tier < 1 then tier = 1 end
-    if tier > MAX_TIER then tier = MAX_TIER end
+    if tier < 1 then
+        tier = 1
+    end
+    if tier > MAX_TIER then
+        tier = MAX_TIER
+    end
     return tier
 end
 
@@ -193,7 +223,9 @@ end
 function Wounds.worstTier(tiers)
     local worst = nil
     for _, tier in ipairs(tiers) do
-        if not worst or tier > worst then worst = tier end
+        if not worst or tier > worst then
+            worst = tier
+        end
     end
     return worst
 end
@@ -202,7 +234,9 @@ end
 ---@return integer|nil tier The single worst tier across every wound, or nil if woundData is empty
 function Wounds.worstOpenTier(woundData)
     local tiers = {}
-    for _, tier in pairs(woundData or {}) do tiers[#tiers + 1] = tier end
+    for _, tier in pairs(woundData or {}) do
+        tiers[#tiers + 1] = tier
+    end
     return Wounds.worstTier(tiers)
 end
 
@@ -210,7 +244,9 @@ end
 ---@return number multiplier 1.0 (unhurt) down to the worst open wound's movementMultiplier
 function Wounds.movementMultiplier(woundData)
     local worst = Wounds.worstOpenTier(woundData)
-    if not worst then return 1.0 end
+    if not worst then
+        return 1.0
+    end
     local level = woundLevelByTier[worst]
     return level and level.movementMultiplier or 1.0
 end
@@ -234,7 +270,9 @@ end
 ---@return boolean
 function Wounds.canTreatWithTier(tier, maxTier)
     local level = woundLevelByTier[tier]
-    if level and level.ifakRequired and maxTier < 3 then return false end
+    if level and level.ifakRequired and maxTier < 3 then
+        return false
+    end
     return tier <= maxTier
 end
 
